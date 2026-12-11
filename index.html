@@ -76,6 +76,15 @@ td,th{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line)}
 .ok{color:var(--ok);font-weight:600}.no{color:var(--mute)}
 section[hidden]{display:none}
 .cg h3{font-size:15px;margin:14px 0 6px;color:var(--mute);font-weight:600}
+details.cmd{background:var(--card);border-radius:10px;margin:6px 0}
+details.cmd summary{display:flex;justify-content:space-between;gap:10px;align-items:center;min-height:48px;padding:10px 14px;cursor:pointer;list-style:none;font-weight:600}
+details.cmd summary::-webkit-details-marker{display:none}
+details.cmd summary::after{content:"+";font-size:22px;color:var(--acc);flex:none;width:18px;text-align:center}
+details.cmd[open] summary::after{content:"–"}
+details.cmd summary span{flex:1}details.cmd summary code{color:var(--mute);font-weight:400;font-size:13px}
+details.cmd summary:focus-visible{outline:3px solid var(--acc);border-radius:10px}
+.cb{padding:0 14px 14px;font-size:15px}.cb p{margin:0 0 10px}
+.res{margin-top:10px;background:var(--bg);border-left:6px solid var(--acc);border-radius:8px;padding:10px 12px;white-space:pre-wrap}
 .cg .row button{text-align:left;font-weight:400;font-size:15px;border-width:1px;border-color:var(--line);background:var(--card);padding:8px 12px}
 .cg button b{font-weight:600;margin-right:6px}
 .ans{background:var(--card);border-left:6px solid var(--acc);border-radius:8px;padding:10px 14px;margin:12px 0;font-size:15px}
@@ -101,8 +110,8 @@ footer{color:var(--mute);font-size:13px;padding:24px 0 40px}
   <nav role="tablist">
    <button role="tab" data-t="vivo" aria-selected="true">En vivo</button>
    <button role="tab" data-t="codigos" aria-selected="false">Códigos de falla</button>
-   <button role="tab" data-t="consola" aria-selected="false">Consola</button>
    <button role="tab" data-t="ayuda" aria-selected="false">Cómo usar</button>
+   <button role="tab" data-t="consola" aria-selected="false">Consola</button>
   </nav>
  </div>
 </header>
@@ -141,7 +150,7 @@ footer{color:var(--mute);font-size:13px;padding:24px 0 40px}
   <h2>Consola del adaptador</h2>
   <p class="sub" style="color:var(--mute)">Envía comandos AT u OBD a mano, por ejemplo <code>ATRV</code>, <code>ATDP</code> o <code>010C</code>. La lectura en vivo se pausa mientras usas la consola.</p>
   <h2 style="font-size:22px">Comandos listos</h2>
-  <p class="sub" style="color:var(--mute)">Toca uno para enviarlo. La respuesta y su traducción aparecen abajo.</p>
+  <p class="sub" style="color:var(--mute)">No hace falta usar esto en el día a día: la pestaña En vivo ya pregunta todo sola. Aquí puedes hacer una pregunta puntual al carro. Toca una para ver qué hace, y pulsa Preguntar ahora.</p>
   <div id="cmdList"></div>
   <h2 style="font-size:22px">Escribir un comando</h2>
   <form class="row" id="fCmd"><input id="iCmd" placeholder="Comando, ej. 0100" autocomplete="off" autocapitalize="characters"><button class="pri">Enviar</button></form>
@@ -422,15 +431,44 @@ function renderPids(){
 
 /* ---------- ready-made commands ---------- */
 const CMDS=[
- ['El adaptador',[['ATI','Versión del adaptador'],['ATRV','Voltaje de la batería'],['ATDP','Protocolo en uso'],['AT@1','Descripción del adaptador']]],
- ['Estado del motor',[['0101','Check Engine y monitores de emisiones'],['0103','Lazo de combustible'],['0100','Lista de datos que responde la computadora']]],
- ['Sensores',[['010C','RPM'],['0105','Temperatura del refrigerante'],['010F','Temperatura del aire de admisión'],['0111','Acelerador'],['0104','Carga del motor'],['010B','Presión del múltiple (MAP)'],['010E','Avance de encendido'],['010D','Velocidad'],['0106','Ajuste de combustible corto'],['0107','Ajuste de combustible largo'],['0114','Sonda O2 antes del catalizador'],['0115','Sonda O2 después del catalizador']]],
- ['Códigos y datos guardados',[['03','Códigos de falla guardados'],['07','Códigos pendientes'],['020200','Código que guardó el cuadro congelado'],['0902','Número VIN (un modelo 97 puede no responder)']]]
+ ['El adaptador',[
+  ['ATI','Versión del adaptador','Le pregunta al adaptador quién es y qué versión tiene.','Es la primera prueba de que el celular sí está hablando con el adaptador. Si contesta, el Bluetooth funciona. Si no contesta, el problema es la conexión, no el carro.','Si sale algo como "ELM327 v2.2", todo bien. El número es solo la versión, no tienes que hacer nada con él.'],
+  ['ATRV','Voltaje de la batería','Le pide al adaptador que mida el voltaje que llega al conector del carro, que es el de la batería.','Te dice si la batería está sana y si el alternador la está cargando. Mídelo una vez con el motor apagado y otra con el motor encendido.','Motor apagado: entre 12,4 y 12,7 V está bien; menos de 12,2 V es batería baja. Motor encendido: entre 13,8 y 14,5 V el alternador carga bien; menos de 13,2 V no está cargando; más de 15 V está cargando de más.'],
+  ['ATDP','Idioma que usa el carro','Le pregunta al adaptador en qué "idioma" (protocolo) está hablando con la computadora del carro.','Confirma que el adaptador y el Jeep se entendieron. Sirve sobre todo si la app no muestra datos.','En tu Jeep debe decir "SAE J1850 VPW". Si dice "AUTO" sin nada más, todavía no ha logrado hablar con el carro: revisa que la llave esté en ON.']
+ ]],
+ ['Estado del motor',[
+  ['0101','Check Engine y cantidad de fallas','Le pregunta a la computadora si el testigo Check Engine está prendido y cuántos códigos de falla tiene guardados.','Es el resumen rápido de salud: en un segundo sabes si hay algo que revisar.','"Check Engine apagado, 0 códigos" es lo ideal. Si hay códigos, ve a la pestaña Códigos de falla para ver cuáles son y qué significan.'],
+  ['0103','Cómo está mezclando la gasolina','Le pregunta a la computadora si está ajustando la mezcla de aire y gasolina con ayuda de la sonda de oxígeno (lazo cerrado) o a ciegas (lazo abierto).','Si el motor ya está caliente y sigue en lazo abierto, algo anda mal: puede ser la sonda de oxígeno o el sensor de temperatura.','Recién encendido es normal "lazo abierto". Después de unos minutos, con el motor caliente, debe decir "lazo cerrado". Al acelerar a fondo también puede pasar a lazo abierto un momento, y es normal.'],
+  ['0100','Qué datos sabe dar tu Jeep','Le pide a la computadora la lista de todos los datos que es capaz de entregar.','Cada carro entrega datos distintos. Esto te dice qué se puede medir en tu Jeep y qué no.','Sale una lista de nombres. Lo que no aparezca ahí, tu Jeep no lo reporta, y en la pestaña En vivo saldrá como "n/d".']
+ ]],
+ ['Sensores',[
+  ['010C','RPM (vueltas del motor)','Le pregunta a la computadora a cuántas vueltas por minuto gira el motor.','Te dice si el ralentí (el motor encendido sin acelerar) está estable y en su punto.','Motor caliente sin acelerar: entre 650 y 800 RPM. Recién encendido en frío puede estar en 1.000 a 1.300 y bajar solo. Si sube y baja solo con el motor caliente, puede haber una fuga de vacío o un problema en el control de ralentí.'],
+  ['0105','Temperatura del motor','Le pregunta a la computadora qué temperatura tiene el refrigerante (el líquido del radiador).','Es la medida más importante para cuidar el motor: un recalentamiento lo puede dañar en minutos.','Motor caliente: entre 85 y 105 °C es normal. Si se queda por debajo de 80 °C después de 15 minutos andando, el termostato puede estar abierto. Si pasa de 110 °C, para el carro y déjalo enfriar.'],
+  ['010F','Temperatura del aire que entra','Le pregunta a la computadora la temperatura del aire que está entrando al motor.','La computadora la usa para calcular cuánta gasolina inyectar. Un valor absurdo indica un sensor dañado.','Debe ser parecida a la temperatura del ambiente, o hasta unos 20 °C más con el motor caliente y el carro quieto. Si marca -40 °C o más de 100 °C, el sensor o su cable están fallando.'],
+  ['0111','Acelerador','Le pregunta a la computadora qué tanto está pisado el acelerador, según su sensor.','Sirve para comprobar el sensor del acelerador (TPS): si falla, el carro puede jalonear o no acelerar bien.','Sin pisar: un número bajo y quieto (en muchos Jeep entre 0 y 20 %). Al pisar despacio debe subir suave, sin saltos ni bajones, hasta un número alto a fondo.'],
+  ['0104','Esfuerzo del motor','Le pregunta a la computadora qué tanto está trabajando el motor, en porcentaje de su capacidad.','Te ayuda a ver si el motor está forzado, por ejemplo subiendo una loma o con el aire acondicionado.','Sin acelerar, motor caliente: entre 15 y 30 %. Andando suave en plano: 20 a 40 %. Acelerando fuerte o en subida: puede pasar de 80 %.'],
+  ['010B','Vacío del motor (MAP)','Le pregunta a la computadora la presión dentro del múltiple de admisión, que es por donde el motor respira.','Tu Jeep no tiene sensor de flujo de aire: calcula la gasolina con este dato. Un valor raro sin acelerar puede indicar fugas de vacío o un sensor dañado.','Llave en ON con el motor apagado: igual a la presión del aire del lugar (unos 101 kPa a nivel del mar, unos 75 kPa en Bogotá). Motor caliente sin acelerar: debe bajar a unos 30 a 45 kPa. Si sin acelerar se queda alto, puede haber una fuga de vacío.'],
+  ['010E','Avance de la chispa','Le pregunta a la computadora cuántos grados antes de tiempo está saltando la chispa de las bujías.','La computadora lo ajusta todo el tiempo. Si detecta cascabeleo (detonación), lo baja para proteger el motor.','Sin acelerar: más o menos entre 5 y 20 grados. Andando suave sube a 25 o 35. Si al acelerar baja mucho de golpe, puede estar cascabeleando: prueba con gasolina de más octanaje.'],
+  ['010D','Velocidad','Le pregunta a la computadora a qué velocidad cree que va el carro.','Sirve para comparar con el velocímetro del tablero. Si cambiaste el tamaño de las llantas, ambos pueden estar mal.','En km/h. Con el carro quieto debe decir 0. Si no coincide con el GPS del celular, es por el tamaño de las llantas o la relación del diferencial.'],
+  ['0106','Corrección rápida de gasolina','Le pregunta a la computadora cuánta gasolina está quitando o agregando en este momento para que la mezcla quede bien.','Junto con la corrección a largo plazo, es la mejor pista de si al motor le falta o le sobra gasolina.','Debe moverse rápido alrededor de 0, entre -10 y +10 %. Número positivo: está agregando gasolina porque la mezcla está pobre. Negativo: está quitando porque está rica.'],
+  ['0107','Corrección aprendida de gasolina','Le pregunta a la computadora cuánta gasolina ha aprendido a agregar o quitar con el tiempo.','Si este número está alto de forma permanente, hay un problema que la computadora está tapando: fuga de vacío, bomba de gasolina débil, filtro tapado o inyectores sucios.','Ideal entre -5 y +5 %. Hasta ±10 % es aceptable. Más de +10 %: le falta gasolina o le entra aire por algún lado. Menos de -10 %: le sobra gasolina.'],
+  ['0114','Sonda de oxígeno delantera','Le pregunta a la computadora el voltaje de la sonda de oxígeno que está antes del catalizador.','Esta sonda le dice a la computadora si la mezcla está rica o pobre. Si está vieja, el carro gasta más.','Con el motor caliente debe saltar rápido y todo el tiempo entre 0,1 y 0,9 V, varias veces por segundo. Si se queda quieta o se mueve muy lento, la sonda está gastada.'],
+  ['0115','Sonda de oxígeno trasera','Le pregunta a la computadora el voltaje de la sonda que está después del catalizador.','Sirve para saber si el catalizador está trabajando.','Debe estar bastante quieta, más o menos entre 0,5 y 0,8 V. Si salta igual que la delantera, el catalizador ya no está limpiando bien los gases.']
+ ]],
+ ['Códigos y datos guardados',[
+  ['03','Fallas guardadas','Le pregunta a la computadora qué códigos de falla tiene guardados.','Son las fallas confirmadas: las que prenden el Check Engine.','Cada código es una letra y 4 números, como P0442. Debajo sale qué significa. "Ningún código" es lo ideal.'],
+  ['07','Fallas pendientes','Le pregunta a la computadora qué fallas ha visto una vez pero todavía no confirma.','Es un aviso temprano: algo pasó, y si se repite se volverá una falla guardada.','Si sale un código aquí y no en las guardadas, vigílalo. Si nada se repite, se borra solo con el tiempo.'],
+  ['020200','Qué falla congeló los datos','Le pregunta a la computadora cuál falla causó que guardara una "foto" de los sensores en el momento en que ocurrió.','Ayuda a saber cuál fue la primera falla cuando hay varias.','Sale un código, o "Sin respuesta" si no hay ninguna foto guardada (lo normal cuando no hay fallas).'],
+  ['0902','Número de identificación (VIN)','Le pide a la computadora el número de identificación del carro.','Sirve para confirmar que la computadora es la original del carro.','Un Jeep de 1997 casi seguro no lo entrega, porque esta función llegó en carros más nuevos. Si sale "Sin respuesta", es normal.']
+ ]]
 ];
-$('#cmdList').innerHTML=CMDS.map(([g,l])=>`<div class="cg"><h3>${g}</h3><div class="row">${l.map(([c,d])=>`<button data-c="${c}"><b>${c}</b>${d}</button>`).join('')}</div></div>`).join('');
+$('#cmdList').innerHTML=CMDS.map(([g,l])=>`<div class="cg"><h3>${g}</h3>${l.map(([c,t,q,u,r])=>`<details class="cmd" data-c="${c}"><summary><span>${t}</span><code>${c}</code></summary><div class="cb"><p><b>Qué pregunta.</b> ${q}</p><p><b>Para qué te sirve.</b> ${u}</p><p><b>Cómo leer la respuesta.</b> ${r}</p><button class="pri" data-run="${c}">Preguntar ahora</button><div class="res" hidden></div></div></details>`).join('')}</div>`).join('');
+$('#cmdList').addEventListener('toggle',e=>{if(e.target.open)document.querySelectorAll('#cmdList details[open]').forEach(d=>{if(d!==e.target)d.open=false})},true);
 function explain(c,r){
  if(bad(r))return 'Sin respuesta ('+r.replace(/\n/g,' ')+'). Puede que la computadora no maneje este dato, o que la llave no esté en ON.';
  if(c=='ATRV')return 'Voltaje: '+r+'. Motor apagado: 12,4 a 12,7 V es normal. Encendido: 13,8 a 14,5 V indica que el alternador carga bien.';
+ if(c=='ATI')return 'El adaptador respondió: '+r+'. La conexión entre el celular y el adaptador funciona.';
+ if(c=='ATDP')return 'Protocolo: '+r+(/J1850 VPW/.test(r)?'. Correcto para tu Jeep.':'');
  if(c.startsWith('AT'))return r;
  if(c=='03'||c=='07'){const out=[];lines(r).filter(s=>s.startsWith(c=='03'?'43':'47')).forEach(l=>{let d=l.slice(2);if(d.length%4==2)d=d.slice(2);(d.match(/..../g)||[]).forEach(x=>{const k=decodeDtc(x);if(k&&!out.includes(k))out.push(k)})});return out.length?out.map(k=>k+': '+dtcInfo(k)).join('\n'):'Ningún código.'}
  if(c=='0100'){const n=[];const b=bytesFor(r,'00');if(b)b.slice(0,4).forEach((x,i)=>{for(let j=0;j<8;j++)if(x&(128>>j)){const id=(i*8+j+1).toString(16).toUpperCase().padStart(2,'0');if(PIDNAMES[id])n.push(PIDNAMES[id])}});return 'Responde: '+n.join(', ')+'.'}
@@ -439,15 +477,16 @@ function explain(c,r){
  if(c.startsWith('01')){const id=c.slice(2),p=PIDS.find(x=>x.id==id),b=bytesFor(r,id);if(p&&b&&b.length>=p.n)return p.k+': '+p.f(b).toFixed(p.d)+' '+p.u}
  return 'Respuesta: '+r.replace(/\n/g,' ');
 }
-async function runCmd(c){
- if(!tr){msg('Conéctate primero (o usa el modo simulado).',1);return}
+async function runCmd(c,out){
+ if(!tr){msg('Conéctate primero (o usa el modo simulado).',1);(out||$('#ans')).hidden=false;(out||$('#ans')).textContent='Primero conéctate al adaptador, o pulsa Modo simulado arriba.';return}
  const was=polling;polling=false;
+ const box=out||$('#ans');box.hidden=false;box.textContent='Preguntando…';
  let r;try{r=await cmd(c,6000)}catch(e){r='ERROR '+e.message}
- $('#ans').hidden=false;$('#ans').textContent='> '+c+'\n'+explain(c,r);$('#ans').style.whiteSpace='pre-wrap';
+ box.textContent=explain(c,r);
  $('#log').textContent=logTxt.join('\n');
  if(was&&tr){polling=true;loop()}
 }
-$('#cmdList').onclick=e=>{const b=e.target.closest('button[data-c]');if(b)runCmd(b.dataset.c)};
+$('#cmdList').onclick=e=>{const b=e.target.closest('button[data-run]');if(b)runCmd(b.dataset.run,b.parentNode.querySelector('.res'))};
 
 /* ---------- bus sniff ---------- */
 async function sniff(sec){
