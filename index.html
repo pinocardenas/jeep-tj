@@ -5,6 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Monitor Jeep TJ</title>
 <meta name="claude:search" content="Monitor OBD2 para un Jeep Wrangler TJ: se conecta por Bluetooth (BLE) a un adaptador ELM327 y muestra sensores en vivo como RPM, temperatura, acelerador, sondas de oxígeno y voltaje, y puede escuchar la red interna del carro para buscar datos como la presión de aceite. Permite leer, explicar y borrar códigos de falla, y tiene un modo simulado para probar sin el carro. Parece un tablero de instrumentos o un escáner de taller en el celular.">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#15130f">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;800&family=Archivo:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -464,6 +468,7 @@ $('#bCopy').onclick=async()=>{try{await navigator.clipboard.writeText(logTxt.joi
 $('#bSniff').onclick=()=>sniff(20);
 $('#bClrLog').onclick=()=>{logTxt=[];$('#log').textContent=''};
 renderCards();dial('#gRpm',null,0,6000,'–',5000);dial('#gEct',null,40,130,'–',105);showTab(tab);
+try{if(window.top===window&&'serviceWorker' in navigator&&location.protocol=='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
 if(window.top!==window)msg('Aquí puedes probar el modo simulado. Para conectar el Jeep de verdad, la app tiene que abrirse en su propia pestaña de Chrome (Android) o Bluefy (iPhone).');
 }
 </script>
