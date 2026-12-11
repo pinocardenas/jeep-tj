@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Monitor Jeep TJ</title>
-<meta name="claude:search" content="Monitor OBD2 para un Jeep Wrangler TJ: se conecta por Bluetooth (BLE) a un adaptador ELM327 y muestra sensores en vivo como RPM, temperatura, acelerador, sondas de oxígeno y voltaje, y puede escuchar la red interna del carro para buscar datos como la presión de aceite. Permite leer, explicar y borrar códigos de falla, y tiene un modo simulado para probar sin el carro. Parece un tablero de instrumentos o un escáner de taller en el celular.">
+<meta name="claude:search" content="Monitor OBD2 para un Jeep Wrangler TJ: se conecta por Bluetooth (BLE) a un adaptador ELM327 y muestra sensores en vivo como RPM, temperatura, acelerador, sondas de oxígeno y voltaje, avisa con vibración y notificaciones (también al reloj) si algo se sale de lo normal, y puede escuchar la red interna del carro para buscar datos como la presión de aceite. Permite leer, explicar y borrar códigos de falla, y tiene un modo simulado para probar sin el carro. Parece un tablero de instrumentos o un escáner de taller en el celular.">
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#15130f">
 <link rel="icon" href="icon-192.png">
@@ -80,6 +80,10 @@ table{border-collapse:collapse;width:100%;font-size:15px}
 td,th{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line)}
 .ok{color:var(--ok);font-weight:600}.no{color:var(--mute)}
 section[hidden]{display:none}
+.alert{position:sticky;top:0;z-index:5;padding-top:8px}
+.al{display:flex;gap:10px;align-items:flex-start;border-radius:12px;padding:12px 14px;margin-bottom:8px;font-size:16px;box-shadow:0 4px 14px #0004}
+.al>div{flex:1}.al.r{background:var(--bad);color:#fff}.al.a{background:var(--a);color:#1a1400}
+.al button{border:0;color:inherit;font-size:24px;line-height:1;padding:0 8px;min-height:36px}
 .cg h3{font-size:15px;margin:14px 0 6px;color:var(--mute);font-weight:600}
 details.cmd{background:var(--card);border-radius:10px;margin:6px 0}
 details.cmd summary{display:flex;justify-content:space-between;gap:10px;align-items:center;min-height:48px;padding:10px 14px;cursor:pointer;list-style:none;font-weight:600}
@@ -122,6 +126,7 @@ footer{color:var(--mute);font-size:13px;padding:24px 0 40px}
 </header>
 
 <main class="wrap">
+ <div id="alert" class="alert" hidden></div>
  <div id="msg"></div>
 
  <section id="t-vivo">
@@ -131,6 +136,14 @@ footer{color:var(--mute);font-size:13px;padding:24px 0 40px}
    <div class="dial"><svg id="gEct" viewBox="0 0 200 140"></svg><div class="lbl">Temperatura del motor (°C)</div></div>
   </div>
   <div class="pills" id="pills"></div>
+  <details class="cmd" id="alSet" style="margin-top:12px"><summary><span>Alertas</span><code id="alSum"></code></summary><div class="cb">
+   <p>La app te avisa con vibración, sonido y un aviso en pantalla si el motor pasa de 105 °C (peligro desde 110 °C), si el voltaje baja de 12,5 V o sube de 15,2 V con el motor encendido, o si aparece un código de falla nuevo.</p>
+   <label class="sw"><input type="checkbox" id="alOn">Alertas activadas</label>
+   <label class="sw"><input type="checkbox" id="alSnd">Con sonido</label>
+   <label class="sw"><input type="checkbox" id="alWake">Mantener la pantalla encendida mientras está conectada</label>
+   <div class="row" style="margin-top:6px"><button id="alNtf">Activar avisos en el reloj</button><button id="alTest">Probar alerta</button></div>
+   <p class="rng" id="alNtfTxt" style="margin-top:8px"></p>
+  </div></details>
   <div class="grid" id="cards"></div>
   <div class="note" id="oil"><b>Presión de aceite: aún sin lectura.</b> En el TJ el sensor va a la computadora, y ella le pasa el valor al reloj del tablero por la red interna del Jeep, no por el OBD2 estándar. Cuando conectes el adaptador, usa <b>Escuchar la red</b> en la pestaña Consola y con esa grabación identifico el mensaje y lo agrego aquí. Si el sensor falla, la computadora suele guardar P0522 o P0523, que sí aparecen en Códigos de falla.</div>
   <div class="row" style="margin-top:14px;align-items:center">
@@ -183,6 +196,13 @@ footer{color:var(--mute);font-size:13px;padding:24px 0 40px}
   <h2>Qué se puede leer en un TJ 97</h2>
   <p>La computadora (PCM JTEC) habla J1850 VPW, un protocolo lento: unas 8 a 12 lecturas por segundo en total, así que cada valor se refresca más o menos una vez por segundo. Normalmente responde: carga del motor, temperatura del refrigerante y del aire, ajustes de combustible corto y largo, presión del múltiple (MAP), RPM, velocidad, avance de encendido, acelerador, sondas de oxígeno y estado del lazo de combustible. No tiene sensor MAF. El voltaje lo mide el propio adaptador en el pin 16 del conector, así que sirve para ver la batería y el alternador.</p>
   <p>La bomba de gasolina no tiene un sensor que la PCM reporte por OBD2. Lo más cercano son los códigos del relé ASD (P1388, P1389), el estado del lazo de combustible y los ajustes de combustible: si los ajustes largos pasan de +10 %, falta gasolina o entra aire.</p>
+  <h2>Avisos en el reloj Huawei</h2>
+  <ol class="steps">
+   <li>En la app, abre <b>Alertas</b> (pestaña En vivo) y pulsa <b>Activar avisos en el reloj</b>. Acepta el permiso.</li>
+   <li>En el teléfono, abre <b>Huawei Health</b>, ve a <b>Dispositivos</b>, toca tu reloj y entra a <b>Notificaciones</b>. Actívalas y enciende <b>Jeep TJ</b> o <b>Chrome</b> en la lista de apps.</li>
+   <li>En esa misma pantalla, apaga <b>Notificaciones inteligentes</b> si aparece. Si queda encendida, el reloj no vibra mientras la pantalla del teléfono está prendida, que es justo cuando la app está mostrando los datos.</li>
+   <li>Pulsa <b>Probar alerta</b>: el reloj debe vibrar con el aviso.</li>
+  </ol>
   <h2>Borrar códigos</h2>
   <p>Borrar apaga el testigo Check Engine y también reinicia los monitores de emisiones y los ajustes aprendidos. Hazlo con el motor apagado y la llave en ON, después de anotar los códigos. Si la falla sigue, el código vuelve.</p>
  </section>
@@ -355,11 +375,11 @@ async function start(kind){
    if(e.name=='NotFoundError')return;
    msg(e.name=='SecurityError'?'El navegador bloqueó Bluetooth dentro de esta ventana. Abre la app en su propia pestaña (Chrome o Bluefy). Mientras tanto, prueba el modo simulado.':'No se pudo conectar: '+e.message,1);return}
  }else{tr=new Sim();await tr.open()}
- mode=kind;
+ mode=kind;prevDtcN=null;for(const k in active)delete active[k];renderAlerts();
  try{await init()}catch(e){msg('Falló la inicialización: '+e.message,1);await stop();return}
  setStatus(kind=='sim'?'sim':'on',(kind=='sim'?'Modo simulado':'Conectado a '+tr.name)+' · '+(proto||'J1850 VPW'));
  ['#bStop','#bRead','#bClear','#bPoll'].forEach(s=>$(s).disabled=false);
- polling=true;$('#bPoll').textContent='Pausar lectura';loop();
+ polling=true;$('#bPoll').textContent='Pausar lectura';wakeOn();loop();
 }
 let proto='';
 async function init(){
@@ -379,7 +399,7 @@ async function init(){
  renderPids();renderCards();
  await status01();
 }
-async function stop(){polling=false;const t=tr;tr=null;if(t)t.close();mode='off';setStatus('','Desconectado');['#bStop','#bRead','#bClear','#bPoll'].forEach(s=>$(s).disabled=true)}
+async function stop(){polling=false;wakeOff();const t=tr;tr=null;if(t)t.close();mode='off';setStatus('','Desconectado');['#bStop','#bRead','#bClear','#bPoll'].forEach(s=>$(s).disabled=true)}
 function onLost(){if(mode=='ble'){msg('Se perdió la conexión con el adaptador.',1);stop()}}
 
 /* ---------- live loop ---------- */
@@ -398,10 +418,10 @@ async function loop(){
   if(Date.now()-pollT>3000){$('#rate').textContent=(pollN/((Date.now()-pollT)/1000)).toFixed(1)+' lecturas por segundo';pollN=0;pollT=Date.now()}
  }
 }
-function put(p,v){last[p.id]=v;const h=hist[p.id];h.push(v);if(h.length>60)h.shift();const m=mm[p.id]||(mm[p.id]={lo:v,hi:v});m.lo=Math.min(m.lo,v);m.hi=Math.max(m.hi,v);updCard(p);if(DIALS[p.id])dial(DIALS[p.id],v)}
+function put(p,v){last[p.id]=v;const h=hist[p.id];h.push(v);if(h.length>60)h.shift();const m=mm[p.id]||(mm[p.id]={lo:v,hi:v});m.lo=Math.min(m.lo,v);m.hi=Math.max(m.hi,v);updCard(p);if(DIALS[p.id])dial(DIALS[p.id],v);checkAlerts(p,v)}
 let fuel='',milS='';
 async function fuelStatus(){if(supported&&!supported.has('03'))return;const b=bytesFor(await cmd('0103',1500,1),'03');if(!b)return;fuel={1:'Lazo abierto (motor frío)',2:'Lazo cerrado (normal)',4:'Lazo abierto por carga o frenado motor',8:'Lazo abierto por falla',16:'Lazo cerrado con falla en sonda'}[b[0]]||'Desconocido';renderPills()}
-async function status01(){const b=bytesFor(await cmd('0101',2000,1),'01');if(!b)return;const on=b[0]&128,n=b[0]&127;milS=(on?'<span class="mil">Check Engine encendido</span>':'Check Engine apagado')+' · '+n+' código'+(n==1?'':'s')+' guardado'+(n==1?'':'s');renderPills()}
+async function status01(){const b=bytesFor(await cmd('0101',2000,1),'01');if(!b)return;const on=b[0]&128,n=b[0]&127;checkDtc(on,n);milS=(on?'<span class="mil">Check Engine encendido</span>':'Check Engine apagado')+' · '+n+' código'+(n==1?'':'s')+' guardado'+(n==1?'':'s');renderPills()}
 function renderPills(){
  const html=(milS?`<div class="pill">${milS}</div>`:'')+(fuel?`<div class="pill"><b>Combustible:</b> ${esc(fuel)}</div>`:'');
  $('#pills').innerHTML=html;$('#milTxt').innerHTML=milS?`<div class="pill">${milS}</div>`:'';
@@ -447,6 +467,64 @@ function renderPids(){
  const all=[...new Set([...Object.keys(PIDNAMES),...supported])].filter(x=>x!='00'&&x!='20').sort();
  $('#pidTbl').innerHTML=`<table><thead><tr><th>PID</th><th>Dato</th><th>¿Responde?</th></tr></thead><tbody>${all.map(id=>`<tr><td>${esc(id)}</td><td>${esc(PIDNAMES[id]||'Otro')}</td><td class="${supported.has(id)?'ok':'no'}">${supported.has(id)?'Sí':'No'}</td></tr>`).join('')}</tbody></table>`;
 }
+
+/* ---------- alerts ---------- */
+const AL={on:store.get('al_on',true),snd:store.get('al_snd',true),ntf:store.get('al_ntf',false),wake:store.get('al_wake',true)};
+let actx=null,wl=null,prevDtcN=null;const lastAl={},active={},cnt={};
+function unlockAudio(){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume()}catch(e){}}
+function beep(level){if(!actx)return;try{const n=level=='r'?3:1;for(let i=0;i<n;i++){const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=level=='r'?1046:784;o.connect(g);g.connect(actx.destination);const t=actx.currentTime+i*0.35;g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.4,t+0.02);g.gain.exponentialRampToValueAtTime(0.0001,t+0.28);o.start(t);o.stop(t+0.3)}}catch(e){}}
+async function notify(title,body,tag){
+ if(!AL.ntf||!('Notification' in window)||Notification.permission!='granted')return;
+ try{const reg=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();if(reg)await reg.showNotification(title,{body,tag,renotify:true,vibrate:[300,150,300],icon:'icon-192.png'});else new Notification(title,{body,tag})}catch(e){log('No se pudo mostrar la notificación: '+e.message)}
+}
+function alertFire(key,level,title,body){
+ if(!AL.on)return;const now=Date.now(),p=lastAl[key];
+ if(p&&now-p.t<120000&&(p.level==level||(p.level=='r'&&level=='a')))return;
+ lastAl[key]={level,t:now};active[key]={level,title,body};renderAlerts();
+ try{navigator.vibrate&&navigator.vibrate(level=='r'?[400,200,400,200,400]:[300,150,300])}catch(e){}
+ if(AL.snd)beep(level);
+ notify(title,body,key);
+ log('ALERTA '+title+': '+body);
+}
+function clearAlert(key){if(active[key]){delete active[key];renderAlerts()}}
+function renderAlerts(){const ks=Object.keys(active);$('#alert').hidden=!ks.length;$('#alert').innerHTML=ks.map(k=>`<div class="al ${active[k].level}"><div><b>${esc(active[k].title)}.</b> ${esc(active[k].body)}</div><button data-k="${esc(k)}" aria-label="Cerrar aviso">×</button></div>`).join('')}
+function hold(key,cond,n){cnt[key]=cond?(cnt[key]||0)+1:0;return cnt[key]>=n}
+function checkAlerts(p,v){
+ if(p.id=='05'){
+  if(hold('t110',v>=110,2))alertFire('temp','r','Motor recalentando',`${v.toFixed(0)} °C. Detén el carro en un lugar seguro y apaga el motor. No abras la tapa del radiador en caliente.`);
+  else if(hold('t105',v>=105,2))alertFire('temp','a','Motor caliente',`${v.toFixed(0)} °C. Vigila la temperatura; si sigue subiendo, detente.`);
+  else if(v<102)clearAlert('temp');
+ }
+ if(p.id=='RV'){
+  const run=(last['0C']||0)>400;
+  if(hold('vh',v>15.2,3))alertFire('volt','r','Voltaje demasiado alto',`${v.toFixed(1)} V. El alternador está cargando de más y puede dañar la batería.`);
+  else if(hold('vl2',run&&v<11.8,3))alertFire('volt','r','Batería descargándose',`${v.toFixed(1)} V con el motor encendido. El alternador no está cargando.`);
+  else if(hold('vl',run&&v<12.5,3))alertFire('volt','a','El alternador no está cargando',`${v.toFixed(1)} V con el motor encendido. Lo normal es 13,5 a 14,8 V. Revisa la correa y el alternador.`);
+  else if(v>=13&&v<=15)clearAlert('volt');
+ }
+}
+function checkDtc(on,n){
+ if(prevDtcN!=null&&n>prevDtcN)alertFire('dtc','r','Nueva falla registrada','La computadora guardó un código nuevo. Ve a Códigos de falla para ver cuál es.');
+ else if(prevDtcN==null&&on)alertFire('dtc','a','Check Engine encendido',n+' código(s) guardado(s). Ve a Códigos de falla para ver cuáles son.');
+ prevDtcN=n;
+}
+async function wakeOn(){if(!AL.wake||!tr||!('wakeLock' in navigator))return;try{wl=await navigator.wakeLock.request('screen')}catch(e){}}
+function wakeOff(){try{wl&&wl.release()}catch(e){}wl=null}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState=='visible'&&tr)wakeOn()});
+function alUi(){
+ $('#alOn').checked=AL.on;$('#alSnd').checked=AL.snd;$('#alWake').checked=AL.wake;
+ const np=('Notification' in window)?Notification.permission:'none';
+ $('#alNtfTxt').textContent=np=='none'?'Este navegador no permite notificaciones.':np=='denied'?'Las notificaciones están bloqueadas para esta app. Actívalas en los ajustes del teléfono: Apps, Jeep TJ (o Chrome), Notificaciones.':AL.ntf&&np=='granted'?'Notificaciones activadas: también llegarán al reloj si lo configuraste (mira Cómo usar).':'Actívalas para que las alertas lleguen al reloj.';
+ $('#alNtf').textContent=AL.ntf&&np=='granted'?'Notificaciones activadas':'Activar avisos en el reloj';
+ $('#alSum').textContent=AL.on?'activadas':'apagadas';
+}
+$('#alOn').onchange=e=>{AL.on=e.target.checked;store.set('al_on',AL.on);alUi()};
+$('#alSnd').onchange=e=>{AL.snd=e.target.checked;store.set('al_snd',AL.snd)};
+$('#alWake').onchange=e=>{AL.wake=e.target.checked;store.set('al_wake',AL.wake);AL.wake?wakeOn():wakeOff()};
+$('#alNtf').onclick=async()=>{unlockAudio();if(!('Notification' in window)){alUi();return}try{const p=await Notification.requestPermission();AL.ntf=p=='granted';store.set('al_ntf',AL.ntf)}catch(e){}alUi()};
+$('#alTest').onclick=()=>{unlockAudio();delete lastAl.test;const was=AL.on;AL.on=true;alertFire('test','a','Prueba de alerta','Así te avisará la app. Si configuraste el reloj, también debe vibrar.');AL.on=was;setTimeout(()=>clearAlert('test'),8000)};
+$('#alert').onclick=e=>{const b=e.target.closest('button[data-k]');if(b)clearAlert(b.dataset.k)};
+alUi();
 
 /* ---------- ready-made commands ---------- */
 const CMDS=[
@@ -551,8 +629,8 @@ function msg(t,isBad){$('#msg').innerHTML=t?`<div class="note${isBad?' bad':''}"
 let tab=store.get('tab','vivo');
 function showTab(t){tab=t;store.set('tab',t);document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t==t));document.querySelectorAll('main section').forEach(s=>s.hidden=s.id!='t-'+t);if(t=='consola')$('#log').textContent=logTxt.join('\n')}
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>showTab(b.dataset.t));
-$('#bConn').onclick=()=>start('ble');
-$('#bSim').onclick=()=>start('sim');
+$('#bConn').onclick=()=>{unlockAudio();start('ble')};
+$('#bSim').onclick=()=>{unlockAudio();start('sim')};
 $('#bStop').onclick=()=>stop();
 $('#bPoll').onclick=()=>{if(polling){polling=false;$('#bPoll').textContent='Reanudar lectura'}else{polling=true;$('#bPoll').textContent='Pausar lectura';loop()}};
 $('#bRead').onclick=readDtc;
