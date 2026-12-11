@@ -14,7 +14,7 @@
 <style>
 :root{color-scheme:light dark;
 --bg:light-dark(#e6dcc3,#15130f);--card:light-dark(#f5efdf,#221f19);--ink:light-dark(#17140e,#efe7d4);--mute:light-dark(#6b6352,#a59c87);
---line:light-dark(#cfc3a6,#3a352b);--acc:#e8541c;--ok:light-dark(#4f5a2e,#a9b86c);--warn:#d99a00;--bad:#d1341b;--band:light-dark(#2c2a22,#0c0b08);--bandink:#efe7d4}
+--line:light-dark(#cfc3a6,#3a352b);--acc:#e8541c;--ok:light-dark(#4f5a2e,#a9b86c);--warn:#d99a00;--g:#2fa34a;--a:#e0a100;--b:#3d8fd6;--bad:#d1341b;--band:light-dark(#2c2a22,#0c0b08);--bandink:#efe7d4}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
@@ -52,10 +52,15 @@ nav button[aria-selected=true]{background:var(--bg);color:var(--ink)}
 .card .k{font-size:14px;color:var(--mute);line-height:1.25}
 .card .num{font-size:38px;font-weight:800;line-height:1.05}
 .card .u{font-size:15px;color:var(--mute);margin-left:4px;font-family:Archivo}
-.card svg{width:100%;height:34px;display:block}
+.card svg{width:100%;height:56px;display:block;margin:4px 0;border-radius:6px}
+.card .k{display:flex;justify-content:space-between;gap:6px;align-items:flex-start}
+.card .rng{font-size:13px;color:var(--mute)}
+.chip{display:inline-block;flex:none;border-radius:999px;padding:2px 10px;font-size:13px;font-weight:600;color:#fff;background:var(--g)}
+.chip[hidden]{display:none}.chip.a{background:var(--a);color:#1a1400}.chip.r{background:var(--bad)}.chip.b{background:var(--b)}
+.legend{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:14px;margin:12px 0 0;color:var(--mute)}
+.legend span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px;background:var(--c)}
 .card .mm{font-size:13px;color:var(--mute)}
 .card.na{opacity:.45}
-.card.hot .num{color:var(--bad)}
 .pills{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .pill{background:var(--card);border-radius:999px;padding:6px 14px;font-size:15px}
 .pill b{font-weight:600}
@@ -120,9 +125,10 @@ footer{color:var(--mute);font-size:13px;padding:24px 0 40px}
  <div id="msg"></div>
 
  <section id="t-vivo">
+  <div class="legend"><span style="--c:var(--b)">Frío</span><span style="--c:var(--g)">Normal</span><span style="--c:var(--a)">Atención</span><span style="--c:var(--bad)">Peligro</span></div>
   <div class="hero">
-   <div class="dial"><svg id="gRpm" viewBox="0 0 200 130"></svg><div class="lbl">RPM</div></div>
-   <div class="dial"><svg id="gEct" viewBox="0 0 200 130"></svg><div class="lbl">Temperatura del motor (°C)</div></div>
+   <div class="dial"><svg id="gRpm" viewBox="0 0 200 140"></svg><div class="lbl">RPM</div></div>
+   <div class="dial"><svg id="gEct" viewBox="0 0 200 140"></svg><div class="lbl">Temperatura del motor (°C)</div></div>
   </div>
   <div class="pills" id="pills"></div>
   <div class="grid" id="cards"></div>
@@ -197,19 +203,19 @@ const store={get(k,d){try{const v=localStorage.getItem('tj_'+k);return v==null?d
 
 /* ---------- PIDs ---------- */
 const PIDS=[
- {id:'0C',k:'RPM',u:'rpm',n:2,f:b=>(b[0]*256+b[1])/4,d:0,max:6000},
- {id:'05',k:'Refrigerante',u:'°C',n:1,f:b=>b[0]-40,d:0,max:130,hot:105},
- {id:'0D',k:'Velocidad',u:'km/h',n:1,f:b=>b[0],d:0,max:160},
- {id:'11',k:'Acelerador',u:'%',n:1,f:b=>b[0]*100/255,d:0,max:100},
- {id:'04',k:'Carga del motor',u:'%',n:1,f:b=>b[0]*100/255,d:0,max:100},
- {id:'0B',k:'Presión múltiple (MAP)',u:'kPa',n:1,f:b=>b[0],d:0,max:105},
- {id:'0F',k:'Temp. aire de admisión',u:'°C',n:1,f:b=>b[0]-40,d:0,max:80},
- {id:'0E',k:'Avance de encendido',u:'°',n:1,f:b=>b[0]/2-64,d:1,max:50},
- {id:'06',k:'Ajuste combustible corto',u:'%',n:1,f:b=>(b[0]-128)*100/128,d:1,max:25,warn:10},
- {id:'07',k:'Ajuste combustible largo',u:'%',n:1,f:b=>(b[0]-128)*100/128,d:1,max:25,warn:10},
- {id:'14',k:'Sonda O2 antes del catalizador',u:'V',n:2,f:b=>b[0]/200,d:2,max:1.1},
- {id:'15',k:'Sonda O2 después del catalizador',u:'V',n:2,f:b=>b[0]/200,d:2,max:1.1},
- {id:'RV',k:'Voltaje batería / alternador',u:'V',d:1,max:16}
+ {id:'0C',k:'RPM',u:'rpm',n:2,f:b=>(b[0]*256+b[1])/4,d:0},
+ {id:'05',k:'Temperatura del motor',u:'°C',n:1,f:b=>b[0]-40,d:0},
+ {id:'RV',k:'Voltaje batería / alternador',u:'V',d:1,lo:10,hi:16,z:[[10,12.2,'r'],[12.2,13.5,'a'],[13.5,14.8,'g'],[14.8,15.2,'a'],[15.2,16,'r']],t:'Normal encendido: 13,5 a 14,8 V. Apagado: 12,4 a 12,7 V'},
+ {id:'06',k:'Corrección rápida de gasolina',u:'%',n:1,f:b=>(b[0]-128)*100/128,d:1,lo:-25,hi:25,z:[[-25,-20,'r'],[-20,-10,'a'],[-10,10,'g'],[10,20,'a'],[20,25,'r']],t:'Normal: -10 a +10 %'},
+ {id:'07',k:'Corrección aprendida de gasolina',u:'%',n:1,f:b=>(b[0]-128)*100/128,d:1,lo:-25,hi:25,z:[[-25,-20,'r'],[-20,-10,'a'],[-10,10,'g'],[10,20,'a'],[20,25,'r']],t:'Normal: -10 a +10 %'},
+ {id:'14',k:'Sonda O2 delantera',u:'V',n:2,f:b=>b[0]/200,d:2,lo:0,hi:1.1,z:[[0,.1,'n'],[.1,.9,'g'],[.9,1.1,'n']],t:'Debe saltar entre 0,1 y 0,9 V'},
+ {id:'15',k:'Sonda O2 trasera',u:'V',n:2,f:b=>b[0]/200,d:2,lo:0,hi:1.1,z:[[0,.45,'a'],[.45,.85,'g'],[.85,1.1,'a']],t:'Normal: quieta entre 0,45 y 0,85 V'},
+ {id:'0B',k:'Vacío del motor (MAP)',u:'kPa',n:1,f:b=>b[0],d:0,lo:15,hi:105,z:[[15,25,'n'],[25,50,'g'],[50,105,'n']],t:'Sin acelerar: 25 a 50 kPa'},
+ {id:'0F',k:'Temp. aire que entra',u:'°C',n:1,f:b=>b[0]-40,d:0,lo:-10,hi:80,z:[[-10,50,'g'],[50,65,'a'],[65,80,'r']],t:'Normal: hasta 50 °C'},
+ {id:'0E',k:'Avance de la chispa',u:'°',n:1,f:b=>b[0]/2-64,d:1,lo:-10,hi:45,z:[[-10,0,'a'],[0,40,'g'],[40,45,'a']],t:'Normal: 0 a 40°'},
+ {id:'04',k:'Esfuerzo del motor',u:'%',n:1,f:b=>b[0]*100/255,d:0,lo:0,hi:100,z:[[0,80,'g'],[80,100,'a']],t:'Más de 80 %: motor muy exigido'},
+ {id:'11',k:'Acelerador',u:'%',n:1,f:b=>b[0]*100/255,d:0,lo:0,hi:100,z:[[0,100,'n']],t:'Debe subir suave, sin saltos'},
+ {id:'0D',k:'Velocidad',u:'km/h',n:1,f:b=>b[0],d:0,lo:0,hi:140,z:[[0,100,'n'],[100,140,'a']],t:'Compárala con el velocímetro'}
 ];
 const EXTRA={'01':'Estado del Check Engine y monitores','03':'Estado del lazo de combustible','13':'Ubicación de sondas O2','1C':'Norma OBD','1F':'Tiempo desde el arranque','21':'Distancia con Check Engine','42':'Voltaje del módulo'};
 const PIDNAMES=Object.assign({},EXTRA,...PIDS.filter(p=>p.id!='RV').map(p=>({[p.id]:p.k})));
@@ -311,7 +317,7 @@ class Sim{
   await wait(cmd.startsWith('AT')?40:70+Math.random()*30);
   const c=cmd.replace(/\s/g,'').toUpperCase(),v=this.val(),h=(x,n=1)=>Math.max(0,Math.min(n==2?65535:255,Math.round(x))).toString(16).toUpperCase().padStart(n*2,'0');
   const R={ATZ:'ELM327 v2.2',ATI:'ELM327 v2.2',ATRV:v.v.toFixed(1)+'V',ATDP:'SAE J1850 VPW',ATDPN:'2',
-   '0100':'4100BE3EA811','0120':'412080000000','0101':'4101'+h(0x80+this.stored.length)+'076500',
+   '0100':'4100BE3EB811','0120':'412080000000','0101':'4101'+h(0x80+this.stored.length)+'076500',
    '0103':'4103'+(v.cl?'02':'01')+'00','010C':'410C'+h(v.rpm*4,2),'0105':'4105'+h(v.ect+40),'010D':'410D'+h(v.spd),
    '0111':'4111'+h(v.tps*2.55),'0104':'4104'+h(v.load*2.55),'010B':'410B'+h(v.map),'010F':'410F'+h(v.iat+40),'010E':'410E'+h((v.adv+64)*2),
    '0106':'4106'+h(v.stft*1.28+128),'0107':'4107'+h(v.ltft*1.28+128),'0114':'4114'+h(v.o2*200)+'FF','0115':'4115'+h(v.o22*200)+'FF','0113':'411303','011C':'411C01'};
@@ -384,7 +390,7 @@ async function loop(){
   const list=PIDS.filter(p=>p.id=='RV'||!supported||supported.has(p.id));
   const p=list[i%list.length];i++;
   try{
-   if(p.id=='RV'){if(i%3==1){const r=await cmd('ATRV',1500,1);const v=parseFloat(r);if(!isNaN(v))put(p,v)}}
+   if(p.id=='RV'){const r=await cmd('ATRV',1500,1);const v=parseFloat(r);if(!isNaN(v))put(p,v)}
    else{const r=await cmd('01'+p.id,1500,1);const b=bytesFor(r,p.id);if(b&&b.length>=p.n)put(p,p.f(b))}
    if(i%list.length==0){await fuelStatus();if(i%(list.length*10)==0)await status01()}
    pollN++;
@@ -392,7 +398,7 @@ async function loop(){
   if(Date.now()-pollT>3000){$('#rate').textContent=(pollN/((Date.now()-pollT)/1000)).toFixed(1)+' lecturas por segundo';pollN=0;pollT=Date.now()}
  }
 }
-function put(p,v){last[p.id]=v;const h=hist[p.id];h.push(v);if(h.length>60)h.shift();const m=mm[p.id]||(mm[p.id]={lo:v,hi:v});m.lo=Math.min(m.lo,v);m.hi=Math.max(m.hi,v);updCard(p);if(p.id=='0C')dial('#gRpm',v,0,6000,v.toFixed(0),5000);if(p.id=='05')dial('#gEct',v,40,130,v.toFixed(0),105)}
+function put(p,v){last[p.id]=v;const h=hist[p.id];h.push(v);if(h.length>60)h.shift();const m=mm[p.id]||(mm[p.id]={lo:v,hi:v});m.lo=Math.min(m.lo,v);m.hi=Math.max(m.hi,v);updCard(p);if(DIALS[p.id])dial(DIALS[p.id],v)}
 let fuel='',milS='';
 async function fuelStatus(){if(supported&&!supported.has('03'))return;const b=bytesFor(await cmd('0103',1500,1),'03');if(!b)return;fuel={1:'Lazo abierto (motor frío)',2:'Lazo cerrado (normal)',4:'Lazo abierto por carga o frenado motor',8:'Lazo abierto por falla',16:'Lazo cerrado con falla en sonda'}[b[0]]||'Desconocido';renderPills()}
 async function status01(){const b=bytesFor(await cmd('0101',2000,1),'01');if(!b)return;const on=b[0]&128,n=b[0]&127;milS=(on?'<span class="mil">Check Engine encendido</span>':'Check Engine apagado')+' · '+n+' código'+(n==1?'':'s')+' guardado'+(n==1?'':'s');renderPills()}
@@ -402,26 +408,39 @@ function renderPills(){
 }
 
 /* ---------- render ---------- */
+const COL={g:'var(--g)',a:'var(--a)',r:'var(--bad)',b:'var(--b)',n:'var(--line)'};
+const ZN={g:'Normal',a:'Atención',r:'Peligro',b:'Frío',n:''};
+const zoneOf=(z,v)=>{for(const [a,b,c] of z)if(v>=a&&v<=b)return c;return v<z[0][0]?z[0][2]:z[z.length-1][2]};
+const DIALS={
+ '0C':{el:'#gRpm',lo:0,hi:6000,d:0,z:[[0,500,'a'],[500,3500,'g'],[3500,4800,'a'],[4800,6000,'r']],lab:{a:'Alto',g:'Normal',r:'Muy alto'},low:'Muy bajo'},
+ '05':{el:'#gEct',lo:20,hi:130,d:0,z:[[20,80,'b'],[80,105,'g'],[105,110,'a'],[110,130,'r']],lab:{b:'Calentando',g:'Normal',a:'Caliente',r:'Recalentando'}}
+};
 function renderCards(){
- $('#cards').innerHTML=PIDS.filter(p=>p.id!='0C'&&p.id!='05').map(p=>{
+ $('#cards').innerHTML=PIDS.filter(p=>!DIALS[p.id]).map(p=>{
   const na=supported&&p.id!='RV'&&!supported.has(p.id);
-  return `<div class="card${na?' na':''}" id="c${p.id}"><div class="k">${p.k}</div><div><span class="num">${na?'n/d':'–'}</span><span class="u">${na?'':p.u}</span></div><svg viewBox="0 0 100 30" preserveAspectRatio="none"><polyline fill="none" stroke="var(--acc)" stroke-width="2" vector-effect="non-scaling-stroke" points=""/></svg><div class="mm"></div></div>`}).join('');
+  return `<div class="card${na?' na':''}" id="c${p.id}"><div class="k"><span>${p.k}</span><span class="chip" hidden></span></div><div><span class="num">${na?'n/d':'–'}</span><span class="u">${na?'':p.u}</span></div><svg viewBox="0 0 100 40" preserveAspectRatio="none">${bandsSvg(p)}</svg><div class="rng">${na?'Tu Jeep no reporta este dato':p.t}</div><div class="mm"></div></div>`}).join('');
 }
+const yOf=(p,x)=>38-(Math.max(p.lo,Math.min(p.hi,x))-p.lo)/(p.hi-p.lo)*36;
+function bandsSvg(p){return p.z.map(([a,b,c])=>`<rect x="0" width="100" y="${yOf(p,b).toFixed(2)}" height="${(yOf(p,a)-yOf(p,b)).toFixed(2)}" fill="${COL[c]}" opacity="${c=='n'?0.35:c=='g'?0.22:0.18}"/>`).join('')}
 function updCard(p){
- const el=$('#c'+p.id);if(!el)return;const v=last[p.id];
- el.querySelector('.num').textContent=v.toFixed(p.d);
- el.classList.toggle('hot',(p.hot&&v>=p.hot)||(p.warn&&Math.abs(v)>=p.warn)||(p.id=='RV'&&(v<11.8||v>15)));
- const h=hist[p.id],lo=Math.min(...h),hi=Math.max(...h),sp=hi-lo||1;
- el.querySelector('polyline').setAttribute('points',h.map((x,i)=>`${(i/59*100).toFixed(1)},${(28-(x-lo)/sp*26).toFixed(1)}`).join(' '));
- const m=mm[p.id];el.querySelector('.mm').textContent=`mín ${m.lo.toFixed(p.d)} · máx ${m.hi.toFixed(p.d)}`;
+ const el=$('#c'+p.id);if(!el)return;const v=last[p.id],h=hist[p.id],zc=zoneOf(p.z,v);
+ const n=el.querySelector('.num');n.textContent=v.toFixed(p.d);n.style.color=zc=='r'?'var(--bad)':zc=='a'?'var(--a)':'';
+ const c=el.querySelector('.chip');c.textContent=ZN[zc];c.className='chip '+zc;c.hidden=!ZN[zc];
+ const pts=h.map((x,i)=>`${(i/59*100).toFixed(1)},${yOf(p,x).toFixed(1)}`).join(' '),lx=((h.length-1)/59*100).toFixed(1);
+ el.querySelector('svg').innerHTML=bandsSvg(p)+`<polyline points="${pts}" fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke"/><circle cx="${lx}" cy="${yOf(p,v).toFixed(1)}" r="2.2" fill="${zc=='n'?'currentColor':COL[zc]}"/>`;
+ const m=mm[p.id];el.querySelector('.mm').textContent=`Mín ${m.lo.toFixed(p.d)} · máx ${m.hi.toFixed(p.d)}`;
 }
-function dial(sel,v,lo,hi,txt,red){
- const a0=Math.PI*0.85,a1=Math.PI*2.15,f=Math.max(0,Math.min(1,(v-lo)/(hi-lo))),R=80,cx=100,cy=100;
- const pt=a=>[cx+R*Math.cos(a),cy+R*Math.sin(a)];
- const arc=(f0,f1,col,w)=>{const s=pt(a0+(a1-a0)*f0),e=pt(a0+(a1-a0)*f1),lg=(f1-f0)*(a1-a0)>Math.PI?1:0;return `<path d="M${s[0].toFixed(1)} ${s[1].toFixed(1)}A${R} ${R} 0 ${lg} 1 ${e[0].toFixed(1)} ${e[1].toFixed(1)}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round"/>`};
- const fr=(red-lo)/(hi-lo);
- $(sel).innerHTML=arc(0,1,'var(--line)',14)+arc(fr,1,'color-mix(in srgb,var(--bad) 35%,transparent)',14)+(v==null?'':arc(0,Math.max(f,.005),v>=red?'var(--bad)':'var(--acc)',14))+
-  `<text x="100" y="108" text-anchor="middle" font-family="Big Shoulders Display,Impact" font-weight="800" font-size="54" fill="currentColor">${esc(txt)}</text>`;
+function dial(D,v){
+ const a0=Math.PI*0.8,a1=Math.PI*2.2,R=78,cx=100,cy=98,f=x=>Math.max(0,Math.min(1,(x-D.lo)/(D.hi-D.lo)));
+ const pt=(a,r=R)=>[cx+r*Math.cos(a),cy+r*Math.sin(a)];
+ const arc=(t0,t1,col)=>{const s=pt(a0+(a1-a0)*t0),e=pt(a0+(a1-a0)*t1),lg=(t1-t0)*(a1-a0)>Math.PI?1:0;return `<path d="M${s[0].toFixed(1)} ${s[1].toFixed(1)}A${R} ${R} 0 ${lg} 1 ${e[0].toFixed(1)} ${e[1].toFixed(1)}" fill="none" stroke="${col}" stroke-width="16" opacity=".9"/>`};
+ let html=D.z.map(([a,b,c])=>arc(f(a),f(b),COL[c])).join('');
+ if(v==null){$(D.el).innerHTML=html+`<text x="100" y="104" text-anchor="middle" font-family="Big Shoulders Display,Impact" font-weight="800" font-size="50" fill="currentColor">–</text>`;return}
+ const zc=zoneOf(D.z,v),an=a0+(a1-a0)*f(v),[nx,ny]=pt(an,R-4),[bx,by]=pt(an,R-30);
+ const label=D.low&&v<D.z[0][1]?D.low:(D.lab[zc]||'');
+ $(D.el).innerHTML=html+`<line x1="${bx.toFixed(1)}" y1="${by.toFixed(1)}" x2="${nx.toFixed(1)}" y2="${ny.toFixed(1)}" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>`+
+  `<text x="100" y="104" text-anchor="middle" font-family="Big Shoulders Display,Impact" font-weight="800" font-size="50" fill="${zc=='r'?'var(--bad)':zc=='a'?'var(--a)':'currentColor'}">${v.toFixed(D.d)}</text>`+
+  `<rect x="58" y="116" width="84" height="22" rx="11" fill="${COL[zc]}"/><text x="100" y="131.5" text-anchor="middle" font-family="Archivo,sans-serif" font-weight="600" font-size="13" fill="${zc=='a'?'#1a1400':'#fff'}">${label}</text>`;
 }
 function renderPids(){
  if(!supported){$('#pidTbl').textContent='Conéctate para consultarlos.';return}
@@ -544,7 +563,7 @@ $('#fCmd').onsubmit=e=>{e.preventDefault();const c=$('#iCmd').value.trim().toUpp
 $('#bCopy').onclick=async()=>{try{await navigator.clipboard.writeText(logTxt.join('\n'));$('#bCopy').textContent='Copiado'}catch(e){$('#bCopy').textContent='No se pudo copiar'}setTimeout(()=>$('#bCopy').textContent='Copiar registro',1500)};
 $('#bSniff').onclick=()=>sniff(20);
 $('#bClrLog').onclick=()=>{logTxt=[];$('#log').textContent=''};
-renderCards();dial('#gRpm',null,0,6000,'–',5000);dial('#gEct',null,40,130,'–',105);showTab(tab);
+renderCards();dial(DIALS['0C'],null);dial(DIALS['05'],null);showTab(tab);
 try{if(window.top===window&&'serviceWorker' in navigator&&location.protocol=='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
 if(window.top!==window)msg('Aquí puedes probar el modo simulado. Para conectar el Jeep de verdad, la app tiene que abrirse en su propia pestaña de Chrome (Android) o Bluefy (iPhone).');
 }
