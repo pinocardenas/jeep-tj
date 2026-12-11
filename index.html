@@ -80,6 +80,19 @@ table{border-collapse:collapse;width:100%;font-size:15px}
 td,th{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line)}
 .ok{color:var(--ok);font-weight:600}.no{color:var(--mute)}
 section[hidden]{display:none}
+.devb{display:grid;width:100%;text-align:left;margin:6px 0;border-width:1px;border-color:var(--line);background:var(--bg);font-weight:400}
+.devb span{font-size:13px;color:var(--mute)}
+.btn2{display:inline-flex;align-items:center;font:600 16px Archivo,sans-serif;min-height:44px;padding:8px 16px;border-radius:10px;border:2px solid var(--ink);cursor:pointer;margin:6px 0}
+.vbar{position:sticky;top:0;z-index:4;background:var(--bg);padding:8px 0}
+.vbar .big{font:800 26px/1.1 "Big Shoulders Display",Impact,sans-serif}
+.vbar input{width:100%;min-height:36px;accent-color:var(--acc);padding:0;border:0;background:transparent}
+.vc{background:var(--card);border-radius:12px;padding:8px 12px;margin:8px 0}
+.vc .k{display:flex;justify-content:space-between;gap:8px;font-size:14px;color:var(--mute)}.vc .k b{color:var(--ink);font-size:16px}
+.vc svg{width:100%;height:64px;display:block;margin-top:4px;border-radius:6px;cursor:crosshair}
+.trip{background:var(--card);border-radius:12px;padding:12px 14px;margin:10px 0}
+.trip .k{display:flex;justify-content:space-between;gap:8px;align-items:flex-start;font-size:15px}
+.trip pre{background:transparent;padding:6px 0;margin:0;font:15px/1.5 Archivo,sans-serif;max-height:none}
+a.btn{display:inline-flex;align-items:center;font:600 16px Archivo,sans-serif;min-height:44px;padding:8px 16px;border-radius:10px;background:#25a244;color:#fff;text-decoration:none}
 .alert{position:sticky;top:0;z-index:5;padding-top:8px}
 .al{display:flex;gap:10px;align-items:flex-start;border-radius:12px;padding:12px 14px;margin-bottom:8px;font-size:16px;box-shadow:0 4px 14px #0004}
 .al>div{flex:1}.al.r{background:var(--bad);color:#fff}.al.a{background:var(--a);color:#1a1400}
@@ -115,10 +128,12 @@ footer{color:var(--mute);font-size:13px;padding:24px 0 40px}
    <button class="pri" id="bConn">Conectar adaptador</button>
    <button id="bSim">Modo simulado</button>
    <button id="bStop" disabled>Desconectar</button>
+   <button id="bChange" hidden>Cambiar adaptador</button>
   </div>
   <nav role="tablist">
    <button role="tab" data-t="vivo" aria-selected="true">En vivo</button>
    <button role="tab" data-t="codigos" aria-selected="false">Códigos de falla</button>
+   <button role="tab" data-t="historial" aria-selected="false">Historial</button>
    <button role="tab" data-t="ayuda" aria-selected="false">Cómo usar</button>
    <button role="tab" data-t="consola" aria-selected="false">Consola</button>
   </nav>
@@ -140,9 +155,16 @@ footer{color:var(--mute);font-size:13px;padding:24px 0 40px}
    <p>La app te avisa con vibración, sonido y un aviso en pantalla si el motor pasa de 105 °C (peligro desde 110 °C), si el voltaje baja de 12,5 V o sube de 15,2 V con el motor encendido, o si aparece un código de falla nuevo.</p>
    <label class="sw"><input type="checkbox" id="alOn">Alertas activadas</label>
    <label class="sw"><input type="checkbox" id="alSnd">Con sonido</label>
+   <div id="webAl">
    <label class="sw"><input type="checkbox" id="alWake">Mantener la pantalla encendida mientras está conectada</label>
    <div class="row" style="margin-top:6px"><button id="alNtf">Activar avisos en el reloj</button><button id="alTest">Probar alerta</button></div>
    <p class="rng" id="alNtfTxt" style="margin-top:8px"></p>
+   </div>
+   <div id="natAl" hidden>
+   <p>En la app de Android las alertas llegan como notificación del celular, también con el celular bloqueado o usando otra app, y de ahí al reloj.</p>
+   <p class="rng" id="batTxt"></p>
+   <div class="row"><button id="bBat" class="pri">Permitir que grabe en segundo plano</button></div>
+   </div>
   </div></details>
   <div class="grid" id="cards"></div>
   <div class="note" id="oil"><b>Presión de aceite: aún sin lectura.</b> En el TJ el sensor va a la computadora, y ella le pasa el valor al reloj del tablero por la red interna del Jeep, no por el OBD2 estándar. Cuando conectes el adaptador, usa <b>Escuchar la red</b> en la pestaña Consola y con esa grabación identifico el mensaje y lo agrego aquí. Si el sensor falla, la computadora suele guardar P0522 o P0523, que sí aparecen en Códigos de falla.</div>
@@ -185,6 +207,22 @@ footer{color:var(--mute);font-size:13px;padding:24px 0 40px}
   <pre id="log"></pre>
  </section>
 
+ <section id="t-historial" hidden>
+  <h2>Historial de salidas</h2>
+  <div id="histMain">
+  <p>Cada vez que conectas el adaptador, la app graba la salida segundo a segundo en este celular. Al terminar, toca <b>Compartir grabación</b> y mándala al grupo de WhatsApp del Jeep. Para ver una que te mandaron, descárgala de WhatsApp y ábrela aquí.</p>
+  <div class="row"><label class="btn2" for="fImp">Abrir grabación recibida</label><input type="file" id="fImp" accept=".csv,text/csv,text/comma-separated-values,text/plain" hidden></div>
+  <label class="sw"><input type="checkbox" id="histSim">Guardar también las pruebas del modo simulado</label>
+  <div id="histList"></div>
+  </div>
+  <div id="viewer" hidden>
+   <div class="row" style="align-items:center;justify-content:space-between"><h2 id="vTitle" style="margin:16px 0 4px;font-size:24px"></h2><button id="vClose">Volver al historial</button></div>
+   <div class="vbar"><div id="vTime" class="big"></div><input type="range" id="vRange" min="0" max="1" value="0" step="1" aria-label="Momento de la salida"></div>
+   <p class="rng">Mueve la barra o toca cualquier gráfica para ver los valores en ese momento.</p>
+   <div id="vCharts"></div>
+  </div>
+ </section>
+
  <section id="t-ayuda" hidden>
   <h2>Cómo conectar el Jeep</h2>
   <ol class="steps">
@@ -196,6 +234,16 @@ footer{color:var(--mute);font-size:13px;padding:24px 0 40px}
   <h2>Qué se puede leer en un TJ 97</h2>
   <p>La computadora (PCM JTEC) habla J1850 VPW, un protocolo lento: unas 8 a 12 lecturas por segundo en total, así que cada valor se refresca más o menos una vez por segundo. Normalmente responde: carga del motor, temperatura del refrigerante y del aire, ajustes de combustible corto y largo, presión del múltiple (MAP), RPM, velocidad, avance de encendido, acelerador, sondas de oxígeno y estado del lazo de combustible. No tiene sensor MAF. El voltaje lo mide el propio adaptador en el pin 16 del conector, así que sirve para ver la batería y el alternador.</p>
   <p>La bomba de gasolina no tiene un sensor que la PCM reporte por OBD2. Lo más cercano son los códigos del relé ASD (P1388, P1389), el estado del lazo de combustible y los ajustes de combustible: si los ajustes largos pasan de +10 %, falta gasolina o entra aire.</p>
+  <div id="natHelp" hidden>
+  <h2>App de Android</h2>
+  <ol class="steps">
+   <li>La primera vez pulsa <b>Conectar adaptador</b>, acepta los permisos y elige tu adaptador de la lista. La app lo recuerda.</li>
+   <li>Desde ahí queda funcionando por detrás, con una notificación fija de "Jeep TJ". Puedes usar Waze, WhatsApp o bloquear el celular.</li>
+   <li>Cada vez que prendes el carro empieza a grabar una salida nueva, y cuando lo apagas la cierra sola. No tienes que tocar nada.</li>
+   <li>Para que deje de funcionar por detrás, pulsa <b>Desconectar</b> o <b>Detener</b> en la notificación.</li>
+   <li>En <b>Alertas</b> pulsa <b>Permitir que grabe en segundo plano</b>, para que el celular no cierre la app para ahorrar batería.</li>
+  </ol>
+  </div>
   <h2>Avisos en el reloj Huawei</h2>
   <ol class="steps">
    <li>En la app, abre <b>Alertas</b> (pestaña En vivo) y pulsa <b>Activar avisos en el reloj</b>. Acepta el permiso.</li>
@@ -206,9 +254,15 @@ footer{color:var(--mute);font-size:13px;padding:24px 0 40px}
   <h2>Borrar códigos</h2>
   <p>Borrar apaga el testigo Check Engine y también reinicia los monitores de emisiones y los ajustes aprendidos. Hazlo con el motor apagado y la llave en ON, después de anotar los códigos. Si la falla sigue, el código vuelve.</p>
  </section>
- <footer>Las lecturas del modo simulado son inventadas, solo para probar la app. Velocidad en km/h, temperaturas en °C.</footer>
+ <footer>Versión 9 · 11 dic 2026. Las lecturas del modo simulado son inventadas, solo para probar la app. Velocidad en km/h, temperaturas en °C.</footer>
 </main>
 
+<dialog id="devDlg">
+ <h2 style="margin-top:0">Elige el adaptador</h2>
+ <p class="rng" id="devTxt"></p>
+ <div id="devList"></div>
+ <div class="row" style="margin-top:10px"><button id="devAgain">Buscar de nuevo</button><button id="devCancel">Cancelar</button></div>
+</dialog>
 <dialog id="dlg">
  <h2 style="margin-top:0">¿Borrar los códigos?</h2>
  <p>Se apagará el Check Engine y se reiniciarán los monitores de emisiones. Motor apagado, llave en ON.</p>
@@ -365,6 +419,7 @@ function bytesFor(r,pid){const pre='41'+pid;const l=lines(r).find(s=>s.startsWit
 
 /* ---------- connection ---------- */
 async function start(kind){
+ if(kind=='ble'&&NATIVE){if(mode=='sim')await stop();msg('');nativeConnect();return}
  if(tr)await stop();
  msg('');
  if(kind=='ble'){
@@ -375,7 +430,7 @@ async function start(kind){
    if(e.name=='NotFoundError')return;
    msg(e.name=='SecurityError'?'El navegador bloqueó Bluetooth dentro de esta ventana. Abre la app en su propia pestaña (Chrome o Bluefy). Mientras tanto, prueba el modo simulado.':'No se pudo conectar: '+e.message,1);return}
  }else{tr=new Sim();await tr.open()}
- mode=kind;prevDtcN=null;for(const k in active)delete active[k];renderAlerts();
+ mode=kind;prevDtcN=null;if(kind!='sim'||store.get('histSim',false))tripStart();for(const k in active)delete active[k];renderAlerts();
  try{await init()}catch(e){msg('Falló la inicialización: '+e.message,1);await stop();return}
  setStatus(kind=='sim'?'sim':'on',(kind=='sim'?'Modo simulado':'Conectado a '+tr.name)+' · '+(proto||'J1850 VPW'));
  ['#bStop','#bRead','#bClear','#bPoll'].forEach(s=>$(s).disabled=false);
@@ -399,7 +454,7 @@ async function init(){
  renderPids();renderCards();
  await status01();
 }
-async function stop(){polling=false;wakeOff();const t=tr;tr=null;if(t)t.close();mode='off';setStatus('','Desconectado');['#bStop','#bRead','#bClear','#bPoll'].forEach(s=>$(s).disabled=true)}
+async function stop(){if(mode=='native'&&NATIVE)JeepNative.disconnect();polling=false;wakeOff();tripEnd();const t=tr;tr=null;if(t)t.close();mode='off';setStatus('','Desconectado');['#bStop','#bRead','#bClear','#bPoll'].forEach(s=>$(s).disabled=true)}
 function onLost(){if(mode=='ble'){msg('Se perdió la conexión con el adaptador.',1);stop()}}
 
 /* ---------- live loop ---------- */
@@ -418,10 +473,10 @@ async function loop(){
   if(Date.now()-pollT>3000){$('#rate').textContent=(pollN/((Date.now()-pollT)/1000)).toFixed(1)+' lecturas por segundo';pollN=0;pollT=Date.now()}
  }
 }
-function put(p,v){last[p.id]=v;const h=hist[p.id];h.push(v);if(h.length>60)h.shift();const m=mm[p.id]||(mm[p.id]={lo:v,hi:v});m.lo=Math.min(m.lo,v);m.hi=Math.max(m.hi,v);updCard(p);if(DIALS[p.id])dial(DIALS[p.id],v);checkAlerts(p,v)}
+function put(p,v){last[p.id]=v;const h=hist[p.id];h.push(v);if(h.length>60)h.shift();const m=mm[p.id]||(mm[p.id]={lo:v,hi:v});m.lo=Math.min(m.lo,v);m.hi=Math.max(m.hi,v);updCard(p);if(DIALS[p.id])dial(DIALS[p.id],v);checkAlerts(p,v);tripSample(p,v)}
 let fuel='',milS='';
 async function fuelStatus(){if(supported&&!supported.has('03'))return;const b=bytesFor(await cmd('0103',1500,1),'03');if(!b)return;fuel={1:'Lazo abierto (motor frío)',2:'Lazo cerrado (normal)',4:'Lazo abierto por carga o frenado motor',8:'Lazo abierto por falla',16:'Lazo cerrado con falla en sonda'}[b[0]]||'Desconocido';renderPills()}
-async function status01(){const b=bytesFor(await cmd('0101',2000,1),'01');if(!b)return;const on=b[0]&128,n=b[0]&127;checkDtc(on,n);milS=(on?'<span class="mil">Check Engine encendido</span>':'Check Engine apagado')+' · '+n+' código'+(n==1?'':'s')+' guardado'+(n==1?'':'s');renderPills()}
+async function status01(){const b=bytesFor(await cmd('0101',2000,1),'01');if(!b)return;const on=b[0]&128,n=b[0]&127;checkDtc(on,n);if(trip)trip.mil=!!on;milS=(on?'<span class="mil">Check Engine encendido</span>':'Check Engine apagado')+' · '+n+' código'+(n==1?'':'s')+' guardado'+(n==1?'':'s');renderPills()}
 function renderPills(){
  const html=(milS?`<div class="pill">${milS}</div>`:'')+(fuel?`<div class="pill"><b>Combustible:</b> ${esc(fuel)}</div>`:'');
  $('#pills').innerHTML=html;$('#milTxt').innerHTML=milS?`<div class="pill">${milS}</div>`:'';
@@ -481,10 +536,11 @@ function alertFire(key,level,title,body){
  if(!AL.on)return;const now=Date.now(),p=lastAl[key];
  if(p&&now-p.t<120000&&(p.level==level||(p.level=='r'&&level=='a')))return;
  lastAl[key]={level,t:now};active[key]={level,title,body};renderAlerts();
+ if(!(NATIVE&&mode=='native')){
  try{navigator.vibrate&&navigator.vibrate(level=='r'?[400,200,400,200,400]:[300,150,300])}catch(e){}
  if(AL.snd)beep(level);
- notify(title,body,key);
- log('ALERTA '+title+': '+body);
+ notify(title,body,key);}
+ log('ALERTA '+title+': '+body);if(key!='test')tripAlert(title);
 }
 function clearAlert(key){if(active[key]){delete active[key];renderAlerts()}}
 function renderAlerts(){const ks=Object.keys(active);$('#alert').hidden=!ks.length;$('#alert').innerHTML=ks.map(k=>`<div class="al ${active[k].level}"><div><b>${esc(active[k].title)}.</b> ${esc(active[k].body)}</div><button data-k="${esc(k)}" aria-label="Cerrar aviso">×</button></div>`).join('')}
@@ -525,6 +581,125 @@ $('#alNtf').onclick=async()=>{unlockAudio();if(!('Notification' in window)){alUi
 $('#alTest').onclick=()=>{unlockAudio();delete lastAl.test;const was=AL.on;AL.on=true;alertFire('test','a','Prueba de alerta','Así te avisará la app. Si configuraste el reloj, también debe vibrar.');AL.on=was;setTimeout(()=>clearAlert('test'),8000)};
 $('#alert').onclick=e=>{const b=e.target.closest('button[data-k]');if(b)clearAlert(b.dataset.k)};
 alUi();
+
+/* ---------- trip history + recordings ---------- */
+const idb=(()=>{let dbp;const open=()=>dbp||(dbp=new Promise((ok,ko)=>{const r=indexedDB.open('jeeptj',1);r.onupgradeneeded=()=>r.result.createObjectStore('rec');r.onsuccess=()=>ok(r.result);r.onerror=()=>ko(r.error)}));
+ const tx=async(m,f)=>{const db=await open();return new Promise((ok,ko)=>{const t=db.transaction('rec',m);const rq=f(t.objectStore('rec'));t.oncomplete=()=>ok(rq&&rq.result);t.onerror=()=>ko(t.error)})};
+ return {get:k=>tx('readonly',s=>s.get(k)).catch(()=>null),set:(k,v)=>tx('readwrite',s=>s.put(v,k)).catch(()=>null),del:k=>tx('readwrite',s=>s.delete(k)).catch(()=>null)}})();
+let trip=null,rec=null;
+const histLoad=()=>{const h=store.get('hist',[]);return Array.isArray(h)?h:[]};
+const histPut=t=>{const h=histLoad().filter(x=>x.id!=t.id);h.unshift(t);h.sort((a,b)=>b.start-a.start);store.set('hist',h.slice(0,200))};
+function tripStart(){trip={id:Date.now(),start:Date.now(),end:Date.now(),sim:mode=='sim',maxT:null,maxR:null,minV:null,maxV:null,ltft:null,codes:[],pend:[],mil:null,alerts:[]};rec={};tripSave(true)}
+function tripSample(p,v){if(!trip)return;const now=Date.now();trip.end=now;
+ const s=Math.round((now-trip.start)/100)/10;(rec[p.id]||(rec[p.id]=[])).push([s,+v.toFixed(p.d+1)]);
+ if(p.id=='05')trip.maxT=trip.maxT==null?v:Math.max(trip.maxT,v);
+ if(p.id=='0C')trip.maxR=trip.maxR==null?v:Math.max(trip.maxR,v);
+ if(p.id=='07')trip.ltft=v;
+ if(p.id=='RV'&&(last['0C']||0)>400){trip.minV=trip.minV==null?v:Math.min(trip.minV,v);trip.maxV=trip.maxV==null?v:Math.max(trip.maxV,v)}}
+function tripAlert(t){if(trip&&!trip.alerts.includes(t)){trip.alerts.push(t);tripSave(true)}}
+let tripT=0;
+function tripSave(force){if(!trip)return;const now=Date.now();if(!force&&now-tripT<15000)return;tripT=now;histPut(trip);idb.set(trip.id,rec);if(tab=='historial')renderHist()}
+function tripEnd(){if(!trip)return;trip.end=Date.now();tripSave(true);trip=null;rec=null;renderHist()}
+const fdate=ms=>new Date(ms).toLocaleString('es-CO',{weekday:'short',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});
+const fdur=ms=>{const m=Math.round(ms/60000);return m<60?m+' min':Math.floor(m/60)+' h '+(m%60)+' min'};
+const fnum=(v,d)=>v.toFixed(d).replace('.',',');
+function tripText(t){
+ const L=['Jeep TJ · '+(t.sim?'Prueba simulada · ':'')+fdate(t.start)+' · '+fdur(t.end-t.start)];
+ if(t.maxT!=null)L.push('Temperatura máxima: '+fnum(t.maxT,0)+' °C');
+ if(t.minV!=null)L.push('Voltaje con motor encendido: '+fnum(t.minV,1)+' a '+fnum(t.maxV,1)+' V');
+ if(t.maxR!=null)L.push('RPM máximas: '+Math.round(t.maxR));
+ if(t.ltft!=null)L.push('Corrección aprendida de gasolina: '+fnum(t.ltft,1)+' %');
+ if(t.mil!=null)L.push('Check Engine: '+(t.mil?'encendido':'apagado'));
+ if(t.codes&&t.codes.length)L.push('Códigos: '+t.codes.join(', '));
+ if(t.pend&&t.pend.length)L.push('Pendientes: '+t.pend.join(', '));
+ if(t.alerts&&t.alerts.length)L.push('Alertas: '+t.alerts.join('; '));
+ return L.join('\n');
+}
+const pad=n=>String(n).padStart(2,'0');
+const fileName=t=>{const d=new Date(t.start);return `jeep-tj_${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}.csv`};
+const COLS=()=>PIDS.map(p=>({p,h:p.k+' ('+p.u+')'}));
+function toCsv(t,r){
+ const cols=COLS().filter(c=>r[c.p.id]&&r[c.p.id].length),dur=Math.ceil((t.end-t.start)/1000);
+ const idx={},cur={};cols.forEach(c=>{idx[c.p.id]=0;cur[c.p.id]=''});
+ const out=[['Hora','Segundo',...cols.map(c=>c.h)].join(';')];
+ for(let s=0;s<=dur;s++){
+  cols.forEach(c=>{const a=r[c.p.id];while(idx[c.p.id]<a.length&&a[idx[c.p.id]][0]<=s){cur[c.p.id]=a[idx[c.p.id]][1];idx[c.p.id]++}});
+  const d=new Date(t.start+s*1000);
+  out.push([`${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`,s,...cols.map(c=>cur[c.p.id]===''?'':String(cur[c.p.id]).replace('.',','))].join(';'));
+ }
+ return '﻿'+out.join('\r\n');
+}
+function fromCsv(txt,name){
+ const rows=txt.replace(/^﻿/,'').split(/\r?\n/).filter(l=>l.trim());if(rows.length<2)throw new Error('el archivo está vacío');
+ const head=rows[0].split(';');if(head[0]!='Hora'||head[1]!='Segundo')throw new Error('no parece una grabación de esta app');
+ const map=head.slice(2).map(h=>(COLS().find(c=>c.h==h)||{}).p);
+ const m=/(\d{4})-(\d{2})-(\d{2})_(\d{2})(\d{2})/.exec(name||'');
+ const start=m?new Date(+m[1],m[2]-1,+m[3],+m[4],+m[5]).getTime():Date.now();
+ const r={};let lastS=0;const prev={};
+ for(const line of rows.slice(1)){const c=line.split(';'),s=+c[1];lastS=s;map.forEach((p,i)=>{if(!p)return;const raw=c[i+2];if(raw==null||raw==='')return;const v=parseFloat(raw.replace(',','.'));if(isNaN(v))return;if(prev[p.id]!==v){(r[p.id]||(r[p.id]=[])).push([s,v]);prev[p.id]=v}})}
+ const t={id:start+1,start,end:start+lastS*1000,sim:false,imported:true,maxT:null,maxR:null,minV:null,maxV:null,ltft:null,codes:[],pend:[],mil:null,alerts:[]};
+ const mx=id=>r[id]?Math.max(...r[id].map(x=>x[1])):null;
+ t.maxT=mx('05');t.maxR=mx('0C');if(r['07'])t.ltft=r['07'][r['07'].length-1][1];
+ if(r.RV){const run=r.RV.filter(x=>x[1]>13);if(run.length){t.minV=Math.min(...run.map(x=>x[1]));t.maxV=Math.max(...run.map(x=>x[1]))}}
+ return {t,r};
+}
+async function shareTrip(t){
+ const r=(trip&&trip.id==t.id)?rec:await idb.get(t.id);
+ if(!r||!Object.keys(r).length){msg('Esta salida no tiene grabación guardada.',1);return}
+ const name=fileName(t),file=new File([toCsv(t,r)],name,{type:'text/csv'}),text=tripText(t);
+ if(NATIVE){JeepNative.share(name,toCsv(t,r),text);return}
+ if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],text,title:'Salida Jeep TJ'});return}catch(e){if(e.name=='AbortError')return}}
+ try{const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;document.body.appendChild(a);a.click();a.remove();msg('Se descargó '+name+'. Envíalo por WhatsApp desde la carpeta Descargas.')}catch(e){msg('No se pudo compartir el archivo en este navegador.',1)}
+}
+function renderHist(){
+ const h=histLoad();
+ $('#histList').innerHTML=h.length?h.map(t=>{
+  const tag=t.alerts&&t.alerts.length?'<span class="chip r">Con alertas</span>':(t.codes&&t.codes.length)||t.mil?'<span class="chip a">Con códigos</span>':'<span class="chip">Sin novedad</span>';
+  const live=trip&&trip.id==t.id;
+  return `<div class="trip"><div class="k"><span><b>${esc(fdate(t.start))}</b> · ${esc(fdur(t.end-t.start))}${t.sim?' · simulada':''}${t.imported?' · recibida':''}${live?' · grabando':''}</span>${tag}</div><pre>${esc(tripText(t).split('\n').slice(1).join('\n')||'Sin datos todavía.')}</pre><div class="row"><button class="pri" data-view="${t.id}">Ver grabación</button>${t.imported?'':`<button data-share="${t.id}">Compartir grabación</button>`}<button data-copy="${t.id}">Copiar resumen</button><button data-del="${t.id}">Borrar</button></div></div>`}).join(''):'<div class="empty">Todavía no hay salidas guardadas. Cada vez que conectes el adaptador se graba la salida aquí.</div>';
+}
+$('#histList').onclick=async e=>{
+ const g=a=>e.target.closest('['+a+']'),c=g('data-copy'),d=g('data-del'),sh=g('data-share'),v=g('data-view');
+ const find=id=>(trip&&trip.id==id)?trip:histLoad().find(x=>x.id==id);
+ if(c){try{await copyText(tripText(find(c.dataset.copy)));c.textContent='Copiado'}catch(er){c.textContent='No se pudo copiar'}setTimeout(()=>c.textContent='Copiar resumen',1500)}
+ if(sh)shareTrip(find(sh.dataset.share));
+ if(v){const t=find(v.dataset.view);const r=(trip&&trip.id==t.id)?rec:await idb.get(t.id);if(!r||!Object.keys(r).length){msg('Esta salida no tiene grabación guardada.',1);return}openViewer(t,r)}
+ if(d){if(d.dataset.sure){if(NATIVE)JeepNative.deleteTrip(String(d.dataset.del));store.set('hist',histLoad().filter(x=>x.id!=d.dataset.del));idb.del(+d.dataset.del);renderHist()}else{d.dataset.sure=1;d.textContent='¿Seguro? Toca otra vez'}}
+};
+$('#fImp').onchange=async e=>{
+ const f=e.target.files[0];e.target.value='';if(!f)return;
+ try{const {t,r}=fromCsv(await f.text(),f.name);histPut(t);await idb.set(t.id,r);renderHist();openViewer(t,r);msg('Grabación abierta y guardada en tu historial.')}
+ catch(er){msg('No se pudo abrir el archivo: '+er.message,1)}
+};
+/* viewer */
+let vw=null;
+function openViewer(t,r){
+ const ps=PIDS.filter(p=>r[p.id]&&r[p.id].length);const dur=Math.max(1,Math.ceil((t.end-t.start)/1000));
+ vw={t,r,ps,dur};
+ $('#viewer').hidden=false;$('#histMain').hidden=true;
+ $('#vTitle').textContent=fdate(t.start)+' · '+fdur(t.end-t.start);
+ $('#vRange').max=dur;$('#vRange').value=0;
+ $('#vCharts').innerHTML=ps.map(p=>`<div class="vc" data-p="${p.id}"><div class="k"><span>${p.k}</span><b class="vv"></b></div><svg viewBox="0 0 1000 60" preserveAspectRatio="none">${vBands(p)}<polyline fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke" points="${vPts(p,r[p.id],dur)}"/><line class="cur" y1="0" y2="60" stroke="var(--acc)" stroke-width="2" vector-effect="non-scaling-stroke"/></svg></div>`).join('');
+ vSet(0);window.scrollTo(0,0);
+}
+const vScale=p=>p.lo!=null?[p.lo,p.hi]:p.id=='0C'?[0,6000]:p.id=='05'?[20,130]:[0,100];
+const vY=(p,v)=>{const [lo,hi]=vScale(p);return 58-(Math.max(lo,Math.min(hi,v))-lo)/(hi-lo)*56};
+const ZD={'0C':DIALS['0C'].z,'05':DIALS['05'].z};
+function vBands(p){const z=p.z||ZD[p.id];if(!z)return '';return z.map(([a,b,c])=>`<rect x="0" width="1000" y="${vY(p,b).toFixed(1)}" height="${(vY(p,a)-vY(p,b)).toFixed(1)}" fill="${COL[c]}" opacity="${c=='n'?0.35:c=='g'?0.22:0.18}"/>`).join('')}
+function vPts(p,a,dur){const step=Math.max(1,Math.floor(a.length/1500));let o=[];for(let i=0;i<a.length;i+=step)o.push((a[i][0]/dur*1000).toFixed(1)+','+vY(p,a[i][1]).toFixed(1));return o.join(' ')}
+function vAt(a,s){let lo=0,hi=a.length-1,ans=null;while(lo<=hi){const m=(lo+hi)>>1;if(a[m][0]<=s){ans=a[m][1];lo=m+1}else hi=m-1}return ans}
+function vSet(s){
+ if(!vw)return;const x=(s/vw.dur*1000).toFixed(1);const d=new Date(vw.t.start+s*1000);
+ $('#vTime').textContent=`${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())} · minuto ${Math.floor(s/60)}:${pad(s%60)}`;
+ document.querySelectorAll('#vCharts .vc').forEach(el=>{const p=PIDS.find(q=>q.id==el.dataset.p),v=vAt(vw.r[p.id],s);el.querySelector('.cur').setAttribute('x1',x);el.querySelector('.cur').setAttribute('x2',x);
+  const b=el.querySelector('.vv');const z=p.z||ZD[p.id];const zc=v==null||!z?'n':zoneOf(z,v);b.textContent=v==null?'–':fnum(v,p.d)+' '+p.u;b.style.color=zc=='r'?'var(--bad)':zc=='a'?'var(--a)':zc=='b'?'var(--b)':''});
+}
+$('#vRange').oninput=e=>vSet(+e.target.value);
+$('#vCharts').onclick=e=>{const svg=e.target.closest('svg');if(!svg||!vw)return;const rc=svg.getBoundingClientRect();const s=Math.round((e.clientX-rc.left)/rc.width*vw.dur);$('#vRange').value=s;vSet(s)};
+$('#vClose').onclick=()=>{vw=null;$('#viewer').hidden=true;$('#histMain').hidden=false};
+$('#histSim').onchange=e=>store.set('histSim',e.target.checked);$('#histSim').checked=store.get('histSim',false);
+setInterval(()=>tripSave(),20000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState=='hidden')tripSave(true)});
 
 /* ---------- ready-made commands ---------- */
 const CMDS=[
@@ -613,7 +788,8 @@ async function readDtc(){
   const get=async(m,resp)=>{const r=await cmd(m,6000);if(bad(r))return[];const out=[];for(const l of lines(r).filter(s=>s.startsWith(resp))){let d=l.slice(2);if(d.length%4==2)d=d.slice(2);(d.match(/..../g)||[]).forEach(x=>{const c=decodeDtc(x);if(c&&!out.includes(c))out.push(c)})}return out};
   const s=await get('03','43'),p=await get('07','47');
   const show=(l,el)=>$(el).innerHTML=l.length?l.map(c=>`<div class="dtc"><div class="code">${esc(c)}</div><div><div class="tag">${c[1]=='1'?'Chrysler / Jeep':'Genérico OBD2'}</div><p>${esc(dtcInfo(c))}</p></div></div>`).join(''):'<div class="empty">Ninguno.</div>';
-  show(s,'#dStored');show(p,'#dPend');await status01();
+  show(s,'#dStored');show(p,'#dPend');if(trip){trip.codes=s;trip.pend=p;tripSave(true)}
+  if(NATIVE&&mode=='native'){try{const id=JSON.parse(JeepNative.state()).tripId;if(id){syncTrips();const o=histLoad().find(x=>x.id==id);if(o){o.codes=s;o.pend=p;histPut(o);renderHist()}}}catch(e){}}await status01();
  }catch(e){msg('No se pudieron leer los códigos: '+e.message,1)}
  $('#bRead').disabled=!tr;
 }
@@ -627,8 +803,75 @@ async function clearDtc(){
 function setStatus(c,t){$('#dot').className='dot '+c;$('#stTxt').textContent=t}
 function msg(t,isBad){$('#msg').innerHTML=t?`<div class="note${isBad?' bad':''}">${esc(t)}</div>`:''}
 let tab=store.get('tab','vivo');
-function showTab(t){tab=t;store.set('tab',t);document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t==t));document.querySelectorAll('main section').forEach(s=>s.hidden=s.id!='t-'+t);if(t=='consola')$('#log').textContent=logTxt.join('\n')}
+function showTab(t){tab=t;store.set('tab',t);document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t==t));document.querySelectorAll('main section').forEach(s=>s.hidden=s.id!='t-'+t);if(t=='consola')$('#log').textContent=logTxt.join('\n');if(t=='historial')renderHist()}
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>showTab(b.dataset.t));
+/* ---------- Android app (native service) ---------- */
+const NATIVE=!!window.JeepNative;
+const copyText=t=>NATIVE?(JeepNative.copy(t),Promise.resolve()):navigator.clipboard.writeText(t);
+let ncb=0,pendingConnect=false;const npend={};
+const nativeTr={name:'adaptador',send(c,ms){return new Promise(ok=>{const id='c'+(++ncb);npend[id]=ok;JeepNative.command(c,ms||3000,id);setTimeout(()=>{if(npend[id]){delete npend[id];ok('TIMEOUT')}},(ms||3000)+20000)})},close(){}};
+const fuelTxt=b=>({1:'Lazo abierto (motor frío)',2:'Lazo cerrado (normal)',4:'Lazo abierto por carga o frenado motor',8:'Lazo abierto por falla',16:'Lazo cerrado con falla en sonda'}[b]||'Desconocido');
+function nMil(on,n){milS=(on?'<span class="mil">Check Engine encendido</span>':'Check Engine apagado')+' · '+n+' código'+(n==1?'':'s')+' guardado'+(n==1?'':'s');renderPills();checkDtc(on,n)}
+function nState(e){
+ if(e.name)nativeTr.name=e.name;
+ if(e.state=='desconectado'){if(mode=='native'){tr=null;mode='off';setStatus('','Desconectado');['#bStop','#bRead','#bClear'].forEach(s=>$(s).disabled=true)}return}
+ if(mode=='sim')return;
+ tr=nativeTr;mode='native';['#bStop','#bRead','#bClear'].forEach(s=>$(s).disabled=false);
+ if(e.state=='buscando')setStatus('busy','Buscando el adaptador'+(e.name?' '+e.name:'')+'…');
+ else if(e.state=='conectado')setStatus('on','Conectado'+(e.proto?' · '+e.proto:'')+' · grabando');
+ else setStatus('sim','Adaptador conectado · esperando que prendas el carro');
+}
+function nativeConnect(){
+ if(!JeepNative.hasPerms()){pendingConnect=true;JeepNative.requestPerms();return}
+ const sv=JeepNative.saved();
+ if(sv){const d=JSON.parse(sv);JeepNative.connect(d.address,d.name||'');setStatus('busy','Buscando el adaptador…')}else openPicker();
+}
+const devs=[];
+function openPicker(){devs.length=0;$('#devList').innerHTML='';$('#devTxt').textContent='Buscando adaptadores cerca… Ten el adaptador conectado al carro y la llave en ON.';$('#devDlg').showModal();JeepNative.scan()}
+function addDev(e){devs.push(e);const score=d=>/obd|veepeak|vlink|elm|ios-vlink|obdii/i.test(d.name)?0:d.name?1:2;devs.sort((a,b)=>score(a)-score(b)||b.rssi-a.rssi);
+ $('#devList').innerHTML=devs.map(d=>`<button class="devb" data-a="${esc(d.address)}" data-n="${esc(d.name)}"><b>${esc(d.name||'Sin nombre')}</b><span>${esc(d.address)}${score(d)==0?' · parece un adaptador OBD':''}</span></button>`).join('')}
+$('#devList').onclick=e=>{const b=e.target.closest('button[data-a]');if(!b)return;$('#devDlg').close();JeepNative.connect(b.dataset.a,b.dataset.n);setStatus('busy','Conectando con '+(b.dataset.n||'el adaptador')+'…')};
+$('#devAgain').onclick=()=>openPicker();
+$('#devCancel').onclick=()=>$('#devDlg').close();
+$('#bChange').onclick=()=>{if(!NATIVE)return;JeepNative.forget();if(!JeepNative.hasPerms()){pendingConnect=true;JeepNative.requestPerms();return}openPicker()};
+function syncTrips(){
+ if(!NATIVE)return;let list=[];try{list=JSON.parse(JeepNative.listTrips())}catch(e){}
+ const h=histLoad();let ch=false;
+ for(const t of list){const o=h.find(x=>x.id==t.id);if(o&&o.end>=t.end&&o.alerts.length>=t.alerts.length)continue;
+  try{const d=JSON.parse(JeepNative.getTrip(String(t.id)));if(o){d.trip.codes=o.codes||[];d.trip.pend=o.pend||[]}histPut(d.trip);idb.set(d.trip.id,d.rec);ch=true}catch(e){}}
+ if(ch)renderHist();
+}
+function nSync(){
+ let st={};try{st=JSON.parse(JeepNative.state())}catch(e){}
+ if(JeepNative.isRunning()){nState(st);if(st.supported&&st.supported.length){supported=new Set(st.supported);renderPids();renderCards()}
+  for(const id in (st.latest||{})){const p=PIDS.find(x=>x.id==id);if(p)put(p,st.latest[id])}
+  if(st.mil!=null)nMil(st.mil,st.milN);if(st.fuel){fuel=fuelTxt(st.fuel);renderPills()}}
+ syncTrips();batUi();
+}
+function batUi(){if(!NATIVE)return;const ok=JeepNative.batteryOk();$('#batTxt').textContent=ok?'Listo: el celular deja que la app siga grabando en segundo plano.':'Para que el celular no la cierre mientras graba, toca el botón y elige Permitir.';$('#bBat').hidden=ok}
+window.__nativeEvt=e=>{try{switch(e.type){
+ case 'state':nState(e);break;
+ case 'pid':{if(mode!='native')break;const p=PIDS.find(x=>x.id==e.id);if(p)put(p,e.v);break}
+ case 'mil':if(mode=='native')nMil(e.on,e.n);break;
+ case 'fuel':if(mode=='native'){fuel=fuelTxt(e.b);renderPills()}break;
+ case 'supported':supported=new Set(e.list);renderPids();renderCards();break;
+ case 'log':log(e.line);break;
+ case 'cmd':if(npend[e.cb]){npend[e.cb](e.resp);delete npend[e.cb]}break;
+ case 'trip':syncTrips();break;
+ case 'dev':addDev(e);break;
+ case 'scanend':$('#devTxt').textContent=devs.length?'Toca tu adaptador. Si no aparece, revisa que el carro tenga la llave en ON y busca de nuevo.':'No encontré adaptadores. Revisa que esté conectado al carro, con la llave en ON, y busca de nuevo.';break;
+ case 'scanerr':$('#devTxt').textContent=e.msg||'No se pudo buscar.';break;
+ case 'perms':if(e.ok&&pendingConnect){pendingConnect=false;nativeConnect()}else if(!e.ok){pendingConnect=false;msg('Sin permiso de Bluetooth la app no puede conectarse. Acéptalo cuando el celular lo pida.',1)}break;
+ case 'resume':nSync();break;
+}}catch(er){log('Error: '+er.message)}};
+if(NATIVE){
+ document.documentElement.classList.add('native');
+ $('#bChange').hidden=false;$('#bPoll').hidden=true;$('#natAl').hidden=false;$('#webAl').hidden=true;$('#natHelp').hidden=false;
+ JeepNative.setAlerts(AL.on);$('#alOn').addEventListener('change',e=>JeepNative.setAlerts(e.target.checked));
+ $('#bBat').onclick=()=>{JeepNative.askBattery();setTimeout(batUi,4000)};
+ setTimeout(nSync,50);
+}
+
 $('#bConn').onclick=()=>{unlockAudio();start('ble')};
 $('#bSim').onclick=()=>{unlockAudio();start('sim')};
 $('#bStop').onclick=()=>stop();
@@ -638,11 +881,11 @@ $('#bClear').onclick=()=>$('#dlg').showModal();
 $('#dNo').onclick=()=>$('#dlg').close();
 $('#dYes').onclick=()=>{$('#dlg').close();clearDtc()};
 $('#fCmd').onsubmit=e=>{e.preventDefault();const c=$('#iCmd').value.trim().toUpperCase().replace(/\s/g,'');if(!c)return;$('#iCmd').value='';if(c=='04'){$('#dlg').showModal();return}runCmd(c)};
-$('#bCopy').onclick=async()=>{try{await navigator.clipboard.writeText(logTxt.join('\n'));$('#bCopy').textContent='Copiado'}catch(e){$('#bCopy').textContent='No se pudo copiar'}setTimeout(()=>$('#bCopy').textContent='Copiar registro',1500)};
+$('#bCopy').onclick=async()=>{try{await copyText(logTxt.join('\n'));$('#bCopy').textContent='Copiado'}catch(e){$('#bCopy').textContent='No se pudo copiar'}setTimeout(()=>$('#bCopy').textContent='Copiar registro',1500)};
 $('#bSniff').onclick=()=>sniff(20);
 $('#bClrLog').onclick=()=>{logTxt=[];$('#log').textContent=''};
 renderCards();dial(DIALS['0C'],null);dial(DIALS['05'],null);showTab(tab);
-try{if(window.top===window&&'serviceWorker' in navigator&&location.protocol=='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
+try{if(!window.JeepNative&&window.top===window&&'serviceWorker' in navigator&&location.protocol=='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
 if(window.top!==window)msg('Aquí puedes probar el modo simulado. Para conectar el Jeep de verdad, la app tiene que abrirse en su propia pestaña de Chrome (Android) o Bluefy (iPhone).');
 }
 </script>
