@@ -75,6 +75,10 @@ table{border-collapse:collapse;width:100%;font-size:15px}
 td,th{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line)}
 .ok{color:var(--ok);font-weight:600}.no{color:var(--mute)}
 section[hidden]{display:none}
+.cg h3{font-size:15px;margin:14px 0 6px;color:var(--mute);font-weight:600}
+.cg .row button{text-align:left;font-weight:400;font-size:15px;border-width:1px;border-color:var(--line);background:var(--card);padding:8px 12px}
+.cg button b{font-weight:600;margin-right:6px}
+.ans{background:var(--card);border-left:6px solid var(--acc);border-radius:8px;padding:10px 14px;margin:12px 0;font-size:15px}
 .steps{padding-left:20px}.steps li{margin:6px 0}
 dialog{border:0;border-radius:16px;background:var(--card);color:var(--ink);max-width:440px;padding:20px}
 dialog::backdrop{background:#0009}
@@ -136,7 +140,12 @@ footer{color:var(--mute);font-size:13px;padding:24px 0 40px}
  <section id="t-consola" hidden>
   <h2>Consola del adaptador</h2>
   <p class="sub" style="color:var(--mute)">Envía comandos AT u OBD a mano, por ejemplo <code>ATRV</code>, <code>ATDP</code> o <code>010C</code>. La lectura en vivo se pausa mientras usas la consola.</p>
+  <h2 style="font-size:22px">Comandos listos</h2>
+  <p class="sub" style="color:var(--mute)">Toca uno para enviarlo. La respuesta y su traducción aparecen abajo.</p>
+  <div id="cmdList"></div>
+  <h2 style="font-size:22px">Escribir un comando</h2>
   <form class="row" id="fCmd"><input id="iCmd" placeholder="Comando, ej. 0100" autocomplete="off" autocapitalize="characters"><button class="pri">Enviar</button></form>
+  <div class="ans" id="ans" hidden></div>
   <h2 style="font-size:22px">Escuchar la red del Jeep</h2>
   <p>La computadora le manda al tablero datos que no están en el OBD2 estándar, como la presión de aceite. Para encontrarla: motor encendido, pulsa el botón y durante esos 20 segundos acelera suave a unas 2.500 RPM y suelta un par de veces. Luego copia el registro y pásamelo.</p>
   <div class="row"><button id="bSniff">Escuchar 20 segundos</button></div>
@@ -411,6 +420,35 @@ function renderPids(){
  $('#pidTbl').innerHTML=`<table><thead><tr><th>PID</th><th>Dato</th><th>¿Responde?</th></tr></thead><tbody>${all.map(id=>`<tr><td>${esc(id)}</td><td>${esc(PIDNAMES[id]||'Otro')}</td><td class="${supported.has(id)?'ok':'no'}">${supported.has(id)?'Sí':'No'}</td></tr>`).join('')}</tbody></table>`;
 }
 
+/* ---------- ready-made commands ---------- */
+const CMDS=[
+ ['El adaptador',[['ATI','Versión del adaptador'],['ATRV','Voltaje de la batería'],['ATDP','Protocolo en uso'],['AT@1','Descripción del adaptador']]],
+ ['Estado del motor',[['0101','Check Engine y monitores de emisiones'],['0103','Lazo de combustible'],['0100','Lista de datos que responde la computadora']]],
+ ['Sensores',[['010C','RPM'],['0105','Temperatura del refrigerante'],['010F','Temperatura del aire de admisión'],['0111','Acelerador'],['0104','Carga del motor'],['010B','Presión del múltiple (MAP)'],['010E','Avance de encendido'],['010D','Velocidad'],['0106','Ajuste de combustible corto'],['0107','Ajuste de combustible largo'],['0114','Sonda O2 antes del catalizador'],['0115','Sonda O2 después del catalizador']]],
+ ['Códigos y datos guardados',[['03','Códigos de falla guardados'],['07','Códigos pendientes'],['020200','Código que guardó el cuadro congelado'],['0902','Número VIN (un modelo 97 puede no responder)']]]
+];
+$('#cmdList').innerHTML=CMDS.map(([g,l])=>`<div class="cg"><h3>${g}</h3><div class="row">${l.map(([c,d])=>`<button data-c="${c}"><b>${c}</b>${d}</button>`).join('')}</div></div>`).join('');
+function explain(c,r){
+ if(bad(r))return 'Sin respuesta ('+r.replace(/\n/g,' ')+'). Puede que la computadora no maneje este dato, o que la llave no esté en ON.';
+ if(c=='ATRV')return 'Voltaje: '+r+'. Motor apagado: 12,4 a 12,7 V es normal. Encendido: 13,8 a 14,5 V indica que el alternador carga bien.';
+ if(c.startsWith('AT'))return r;
+ if(c=='03'||c=='07'){const out=[];lines(r).filter(s=>s.startsWith(c=='03'?'43':'47')).forEach(l=>{let d=l.slice(2);if(d.length%4==2)d=d.slice(2);(d.match(/..../g)||[]).forEach(x=>{const k=decodeDtc(x);if(k&&!out.includes(k))out.push(k)})});return out.length?out.map(k=>k+': '+dtcInfo(k)).join('\n'):'Ningún código.'}
+ if(c=='0100'){const n=[];const b=bytesFor(r,'00');if(b)b.slice(0,4).forEach((x,i)=>{for(let j=0;j<8;j++)if(x&(128>>j)){const id=(i*8+j+1).toString(16).toUpperCase().padStart(2,'0');if(PIDNAMES[id])n.push(PIDNAMES[id])}});return 'Responde: '+n.join(', ')+'.'}
+ if(c=='0101'){const b=bytesFor(r,'01');if(b)return (b[0]&128?'Check Engine encendido':'Check Engine apagado')+', '+(b[0]&127)+' código(s) guardado(s).'}
+ if(c=='0103'){const b=bytesFor(r,'03');if(b)return {1:'Lazo abierto (motor frío)',2:'Lazo cerrado (normal)',4:'Lazo abierto por carga',8:'Lazo abierto por falla',16:'Lazo cerrado con falla en sonda'}[b[0]]||'Estado '+b[0]}
+ if(c.startsWith('01')){const id=c.slice(2),p=PIDS.find(x=>x.id==id),b=bytesFor(r,id);if(p&&b&&b.length>=p.n)return p.k+': '+p.f(b).toFixed(p.d)+' '+p.u}
+ return 'Respuesta: '+r.replace(/\n/g,' ');
+}
+async function runCmd(c){
+ if(!tr){msg('Conéctate primero (o usa el modo simulado).',1);return}
+ const was=polling;polling=false;
+ let r;try{r=await cmd(c,6000)}catch(e){r='ERROR '+e.message}
+ $('#ans').hidden=false;$('#ans').textContent='> '+c+'\n'+explain(c,r);$('#ans').style.whiteSpace='pre-wrap';
+ $('#log').textContent=logTxt.join('\n');
+ if(was&&tr){polling=true;loop()}
+}
+$('#cmdList').onclick=e=>{const b=e.target.closest('button[data-c]');if(b)runCmd(b.dataset.c)};
+
 /* ---------- bus sniff ---------- */
 async function sniff(sec){
  if(!tr){msg('Conéctate primero (o usa el modo simulado).',1);return}
@@ -463,7 +501,7 @@ $('#bRead').onclick=readDtc;
 $('#bClear').onclick=()=>$('#dlg').showModal();
 $('#dNo').onclick=()=>$('#dlg').close();
 $('#dYes').onclick=()=>{$('#dlg').close();clearDtc()};
-$('#fCmd').onsubmit=async e=>{e.preventDefault();const c=$('#iCmd').value.trim().toUpperCase();if(!c)return;if(!tr){msg('Conéctate primero (o usa el modo simulado).',1);return}const was=polling;polling=false;$('#iCmd').value='';await cmd(c,6000);$('#log').textContent=logTxt.join('\n');if(was){polling=true;loop()}};
+$('#fCmd').onsubmit=e=>{e.preventDefault();const c=$('#iCmd').value.trim().toUpperCase().replace(/\s/g,'');if(!c)return;$('#iCmd').value='';if(c=='04'){$('#dlg').showModal();return}runCmd(c)};
 $('#bCopy').onclick=async()=>{try{await navigator.clipboard.writeText(logTxt.join('\n'));$('#bCopy').textContent='Copiado'}catch(e){$('#bCopy').textContent='No se pudo copiar'}setTimeout(()=>$('#bCopy').textContent='Copiar registro',1500)};
 $('#bSniff').onclick=()=>sniff(20);
 $('#bClrLog').onclick=()=>{logTxt=[];$('#log').textContent=''};
